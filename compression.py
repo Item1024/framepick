@@ -1,5 +1,6 @@
-"""Serial HEVC conversion with optional replacement after full verification."""
+"""Four-way NVENC conversion with optional replacement after full verification."""
 
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import json
 import os
@@ -21,9 +22,9 @@ class Skip(Exception):
 
 MIN_BATCH_BYTES = 50_000_000
 MIN_SAVED_BYTES = 10_000_000
-ENCODE = ["-c:v", "libx265", "-preset", "medium", "-crf", "27", "-pix_fmt", "yuv420p",
-          "-fps_mode", "passthrough", "-enc_time_base:v", "demux", "-threads:v", "6",
-          "-x265-params", "pools=6:log-level=error", "-tag:v", "hvc1", "-c:a", "copy",
+SLOTS = 4
+ENCODE = ["-c:v", "hevc_nvenc", "-preset", "p6", "-tune", "hq", "-rc", "vbr", "-cq", "33", "-b:v", "0",
+          "-fps_mode", "passthrough", "-enc_time_base:v", "demux", "-tag:v", "hvc1", "-c:a", "copy",
           "-movflags", "+faststart"]
 
 
@@ -43,6 +44,10 @@ def ffmpeg(source, dest, duration, progress, check, start=None):
             "-nostats", "-progress", "pipe:1", "-protocol_whitelist", "file", "-f", "mov"]
     if start is not None:
         args += ["-ss", str(start)]
+    if dest:
+        args += ["-hwaccel", "cuda", "-hwaccel_output_format", "cuda"]
+    else:
+        args += ["-threads:v", "2"]
     args += ["-i", str(source), "-map", "0:v:0", "-map", "0:a"]
     if start is not None:
         args += ["-ss", "0", "-t", str(duration), "-map_chapters", "-1"]
@@ -99,7 +104,7 @@ def ffmpeg(source, dest, duration, progress, check, start=None):
         if proc.returncode or errors.tell():
             errors.seek(0)
             detail = errors.read(300).decode("utf-8", "replace").strip()
-            raise RuntimeError(("转码失败" if dest else "副本解码失败") + " · " + detail)
+            raise RuntimeError(("转码失败" if dest else "严格解码失败") + " · " + detail)
         return hashes
 
 
@@ -187,7 +192,11 @@ def transcode(source, partial, sample, progress, check):
             or any(abs(float(before[k]) - float(after[k])) > .05
                    for before, after in ((video, v), (audio, a)) for k in ("start_time", "duration"))):
         raise RuntimeError("副本的帧数、尺寸、音轨、章节或时间信息不符")
-    verified = ffmpeg(partial, None, duration, lambda n: progress("校验", n), check)
+    # NVDEC can accept damaged frames that the strict software decoder rejects.
+    original = ffmpeg(source, None, duration, lambda n: progress("校验原片", n), check)
+    if original != hashes:
+        raise RuntimeError("原片音频数据校验失败")
+    verified = ffmpeg(partial, None, duration, lambda n: progress("校验成品", n), check)
     if len(hashes) != 1 or hashes != verified:
         raise RuntimeError("副本音频数据与原片不一致")
     progress("核对时间戳", 0)
@@ -199,11 +208,12 @@ class CompressionQueue:
         self.catalog = catalog
         self.folder = catalog.db_path.resolve().parent / "compressed"
         self.lock = threading.Lock()
+        self.activity = threading.Lock()
+        self.active = {}
         self.stop = threading.Event()
         self.pause_after = threading.Event()
         self.worker = None
-        self.message = self.current = ""
-        self.progress = 0
+        self.message = ""
         with catalog.connect() as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS compression_queue(
@@ -226,10 +236,13 @@ class CompressionQueue:
             items = [dict(r) for r in db.execute("""SELECT f.id,f.name,c.* FROM compression_reports c
                 JOIN files f ON f.id=c.file ORDER BY c.finished DESC,c.file DESC""")]
         saved = sum(r["size"] - r["output"] for r in items if r["state"] == "ok")
+        with self.activity:
+            active = [dict(job) for job in self.active.values()]
         return dict(running=running, pending=pending, night=bool(night), replace=bool(replace), message=self.message,
                     pause_after=running and self.pause_after.is_set(),
                     total=max(pending, total[0] if total and pending else 0),
-                    current=self.current, progress=self.progress, folder=str(self.folder),
+                    active=active, current=active[0]["name"] if active else "",
+                    progress=active[0]["progress"] if active else 0, folder=str(self.folder),
                     items=items, saved=saved)
 
     def copy_path(self, file):
@@ -250,10 +263,13 @@ class CompressionQueue:
             return self.status()
         with self.lock:
             if action in ("pause", "pause-after"):
-                if action == "pause-after" and self.current:
-                    self.pause_after.set()
-                else:
-                    self.stop.set()
+                with self.activity:
+                    if action == "pause-after" and self.active:
+                        self.pause_after.set()
+                    else:
+                        if self.worker and self.worker.is_alive() and not self.stop.is_set():
+                            self.message = "已暂停，继续时未完成的文件会从头压缩。"
+                        self.stop.set()
                 return self.status()
             if action == "terminate" and self.worker:
                 self.stop.set()
@@ -276,6 +292,7 @@ class CompressionQueue:
                 raise ValueError("未知压缩操作。")
             self.stop.clear()
             self.pause_after.clear()
+            self.failures = 0
             self.message = "准备压缩"
             self.worker = threading.Thread(target=self.run, daemon=True)
             self.worker.start()
@@ -342,14 +359,15 @@ class CompressionQueue:
 
         def check():
             if self.stop.is_set():
-                raise Pause("已暂停，继续时从当前文件开头压缩。")
+                raise Pause("已暂停，继续时未完成的文件会从头压缩。")
             if str(volume(root)) != task["device"]:
                 raise Pause("磁盘断开或卷标识改变，请接回原磁盘。")
             if shutil.disk_usage(storage).free < 1024**3:
                 raise Pause("目标盘剩余不足 1 GB，已暂停。")
 
         def progress(stage, percent):
-            self.message, self.progress = "正在" + stage, int(percent)
+            with self.activity:
+                self.active[task["file"]].update(stage=stage, progress=int(percent))
 
         def unchanged():
             stat = source.stat()
@@ -369,21 +387,26 @@ class CompressionQueue:
         if task["health"] in ("review", "failed"):
             raise Skip("已有异常体检记录，需复核")
         dest = source
-        if not replace:
-            self.check_folder()
-            dest = self.folder / str(task["root_id"]) / source.relative_to(root)
-            if dest.resolve() != dest:
-                raise Skip("目标已重定向，未写入")
-            if dest.exists():
-                if dest.is_file() and dest.stat().st_size == task["verified"]:
-                    return None  # Preserve the earlier successful report.
-                raise Skip("目标已存在，未覆盖")
-        if task["sample"] and task["size"] < MIN_BATCH_BYTES:
-            raise Skip("批量压缩跳过小于 50 MB 的原片")
-        if not replace:
-            dest.parent.mkdir(parents=True, exist_ok=True)
-        if shutil.disk_usage(storage).free < task["size"] + 1024**3:
-            raise Pause("请预留一部原片大小和 1 GB 可用空间。")
+        # Sibling jobs may otherwise create a shared directory while Windows resolves it.
+        with self.catalog.lock:
+            if not replace:
+                self.check_folder()
+                dest = self.folder / str(task["root_id"]) / source.relative_to(root)
+                if dest.resolve() != dest:
+                    raise Skip("目标已重定向，未写入")
+                if dest.exists():
+                    if dest.is_file() and dest.stat().st_size == task["verified"]:
+                        return None  # Preserve the earlier successful report.
+                    raise Skip("目标已存在，未覆盖")
+            if task["sample"] and task["size"] < MIN_BATCH_BYTES:
+                raise Skip("批量压缩跳过小于 50 MB 的原片")
+            if not replace:
+                dest.parent.mkdir(parents=True, exist_ok=True)
+        with self.activity:
+            self.active[task["file"]]["reserved"] = task["size"]
+            reserved = sum(j.get("reserved", 0) for j in self.active.values())
+            if shutil.disk_usage(storage).free < reserved + 1024**3:
+                raise Pause("请预留并发原片的合计大小和 1 GB 可用空间。")
         with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".encoding-", ignore_cleanup_errors=True) as work:
             partial = Path(work) / "partial.tmp"
             published = False
@@ -400,6 +423,7 @@ class CompressionQueue:
                     with partial.open("r+b") as f:
                         os.fsync(f.fileno())
                 with self.catalog.lock:
+                    check()
                     if self.catalog.file_path(task["file"]) != str(source) or dest.resolve() != dest:
                         raise Pause("目录发生变化，请检查片库。")
                     if replace:
@@ -428,27 +452,49 @@ class CompressionQueue:
                 raise
 
     def run(self):
-        failures = 0
         try:
-            while not self.stop.is_set():
+            with ThreadPoolExecutor(max_workers=SLOTS) as pool:
+                workers = [pool.submit(self.consume) for _ in range(SLOTS)]
+                for worker in workers:
+                    worker.result()
+            if not self.stop.is_set():
                 with self.catalog.connect() as db:
-                    task = db.execute("""SELECT q.*,f.root_id,f.name,f.path,r.path AS root,h.state AS health,
+                    pending = db.execute("SELECT 1 FROM compression_queue LIMIT 1").fetchone()
+                self.message = "本批文件已处理，队列已暂停。" if pending else "队列已完成"
+        except Exception as error:
+            self.message = str(error)
+
+    def claim(self):
+        while True:
+            with self.activity:
+                if self.stop.is_set() or self.pause_after.is_set():
+                    return
+                # Keep claimed rows in SQLite so an interrupted batch can be resumed.
+                with self.catalog.connect() as db:
+                    rows = db.execute("""SELECT q.*,f.root_id,f.name,f.path,r.path AS root,h.state AS health,
                         c.output AS verified,c.replaced
                         FROM compression_queue q JOIN files f ON q.file=f.id JOIN roots r ON r.id=f.root_id
                         LEFT JOIN health_reports h ON h.file=q.file
                         LEFT JOIN compression_reports c ON c.file=q.file AND c.state='ok'
-                        ORDER BY q.file LIMIT 1""").fetchone()
-                if not task:
-                    self.message = "队列已完成"
+                        ORDER BY q.file LIMIT ?""", (SLOTS,)).fetchall()
+                task = next((row for row in rows if row["file"] not in self.active), None)
+                if not task or (not task["sample"] and self.active):
                     return
-                if self.pause_after.is_set():
-                    self.message = "当前文件已处理，队列已暂停。"
-                    return
-                if task["night"] and not in_window():
+                if not task["night"] or in_window():
+                    self.message = "正在压缩"
+                    self.active[task["file"]] = dict(id=task["file"], name=task["name"], stage="检查原片", progress=0)
+                    return task
+                if not self.active:
                     self.message = "等待夜间时段 00:00–07:00"
-                    self.stop.wait(15)
-                    continue
-                self.current, self.progress, self.message = task["name"], 0, "正在检查原片"
+            self.stop.wait(1)
+
+    def consume(self):
+        while True:
+            task = None
+            try:
+                task = self.claim()
+                if not task:
+                    return
                 state, reason, size = "ok", "", 0
                 try:
                     size = self.process(task)
@@ -461,12 +507,18 @@ class CompressionQueue:
                 if not (task["replace_original"] and state == "ok" and size is not None):
                     with self.catalog.connect() as db:
                         self.record(db, task, state, reason, size)
-                self.current = ""
-                failures = failures + 1 if state == "failed" else 0
-                if failures >= 3:
-                    raise Pause("连续三部失败，请检查记录。")
-            self.message = "已暂停"
-        except Exception as error:
-            self.message = str(error)
-        finally:
-            self.current = ""
+                with self.activity:
+                    self.failures = self.failures + 1 if state == "failed" else 0
+                    if self.failures >= 3:
+                        self.message = "连续三部失败，请检查记录。"
+                        self.stop.set()
+            except Exception as error:
+                with self.activity:
+                    if not self.stop.is_set() or "文件已替换" in str(error):
+                        self.message = str(error)
+                    self.stop.set()
+                return
+            finally:
+                if task:
+                    with self.activity:
+                        del self.active[task["file"]]

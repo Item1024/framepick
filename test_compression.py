@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import queue
 import subprocess
 import sys
 import tempfile
@@ -165,6 +166,109 @@ class CompressionTests(unittest.TestCase):
         self.assertFalse(data["running"])
         self.assertEqual(data["pending"], 0)
         self.assertFalse(data["items"])
+
+    def test_gpu_profile_for_sample_and_full_but_software_verification(self):
+        from compression import ffmpeg
+        commands = []
+        def capture(args, **options):
+            commands.append(args)
+            raise OSError("test")
+        from health import Pause
+        with patch("compression.subprocess.Popen", capture):
+            for dest, start in [(self.base / "sample", 60), (self.base / "full", None), (None, None)]:
+                with self.assertRaises(Pause):
+                    ffmpeg(self.source, dest, 20, lambda n: None, lambda: None, start)
+        for args in commands[:2]:
+            for key, value in [("-hwaccel", "cuda"), ("-c:v", "hevc_nvenc"), ("-preset", "p6"),
+                               ("-cq", "33"), ("-rc", "vbr"), ("-b:v", "0"), ("-c:a", "copy")]:
+                self.assertIn(key, args)
+                self.assertEqual(args[args.index(key) + 1], value)
+        self.assertNotIn("-hwaccel", commands[2])
+        self.assertNotIn("hevc_nvenc", commands[2])
+
+    @patch.multiple("compression", MIN_BATCH_BYTES=50, MIN_SAVED_BYTES=10)
+    def test_batch_refills_four_slots_and_drains_before_pausing(self):
+        for n in range(2, 7):
+            (self.root / f"{n}.mp4").write_bytes(b"x" * 100)
+        self.lib.catalog.rescan(self.rid)
+        entered = queue.Queue()
+        gates = {p: threading.Event() for p in self.root.iterdir()}
+
+        def encode(source, partial, sample, progress, check):
+            progress("压缩", 33)
+            entered.put(source)
+            gates[source].wait(6)
+            check()
+            partial.write_bytes(b"verified")
+
+        with patch("compression.transcode", encode):
+            self.call("start", root=self.rid, replace=True)
+            try:
+                first = entered.get(timeout=3)
+                self.assertIn("active", self.call("status"))
+                active = {first, *(entered.get(timeout=3) for _ in range(3))}
+                self.assertEqual(len(active), 4)
+                status = self.call("status")
+                self.assertEqual([r["progress"] for r in status["active"]], [33] * 4)
+                gates[first].set()
+                self.assertNotIn(entered.get(timeout=3), active)
+                self.assertTrue(self.call("pause-after")["pause_after"])
+            finally:
+                for gate in gates.values():
+                    gate.set()
+            status = self.wait()
+            self.assertEqual(status["pending"], 1)
+            self.assertEqual(status["active"], [])
+            self.assertEqual(sum(r["replaced"] for r in status["items"]), 5)
+            self.call("resume")
+            self.assertEqual(self.wait()["pending"], 0)
+            self.assertTrue(all(p.read_bytes() == b"verified" for p in gates))
+
+    @patch("compression.MIN_BATCH_BYTES", 50)
+    def test_batch_termination_interrupts_all_workers(self):
+        for n in range(2, 6):
+            (self.root / f"{n}.mp4").write_bytes(b"x" * 100)
+        self.lib.catalog.rescan(self.rid)
+        ready = threading.Barrier(5)
+
+        def encode(source, partial, sample, progress, check):
+            partial.write_bytes(b"temp")
+            ready.wait(5)
+            self.lib.compression.stop.wait(5)
+            check()
+
+        with patch("compression.transcode", encode):
+            self.call("start", root=self.rid, replace=True)
+            self.assertIn("active", self.call("status"))
+            ready.wait(5)
+            status = self.call("terminate")
+        self.assertFalse(status["running"])
+        self.assertFalse(status["items"])
+        self.assertEqual(status["pending"], 0)
+        self.assertEqual(len(list(self.root.iterdir())), 5)
+        self.assertEqual(self.source.read_bytes(), b"original" * 100)
+
+    @patch("compression.MIN_BATCH_BYTES", 50)
+    def test_batch_reserves_space_for_all_active_inputs(self):
+        (self.root / "second.mp4").write_bytes(b"x" * 800)
+        self.lib.catalog.rescan(self.rid)
+
+        def encode(source, partial, sample, progress, check):
+            self.lib.compression.stop.wait(3)
+            check()
+
+        with patch("compression.shutil.disk_usage", return_value=type("Disk", (), {"free": 1024**3 + 1000})), \
+                patch("compression.transcode", encode):
+            self.call("start", root=self.rid, replace=True)
+            data = self.wait()
+        self.assertIn("空间", data["message"])
+        self.assertEqual(data["pending"], 2)
+        self.assertFalse(data["items"])
+
+    def test_database_error_pauses_workers(self):
+        with patch.object(self.lib.catalog, "connect", side_effect=OSError("无法读取待办")):
+            self.lib.compression.run()
+        self.assertIn("无法读取待办", self.call("status")["message"])
 
     @patch.multiple("compression", MIN_BATCH_BYTES=50, MIN_SAVED_BYTES=10)
     def test_failure_continues_and_small_savings_not_published(self):
@@ -464,14 +568,21 @@ class CompressionTests(unittest.TestCase):
                         "-c:a", "aac", str(self.source)], check=True)
         initial = self.source.read_bytes()
         self.assertGreaterEqual(len(initial), 50_000_000)
+        for n in range(3):
+            (self.root / f"copy-{n}.mp4").write_bytes(initial)
         (self.root / "small.mp4").write_bytes(b"tiny")
         self.lib.catalog.rescan(self.rid)
         self.call("start", root=self.rid)
+        deadline = time.monotonic() + 10
+        while len(self.call("status")["active"]) < 4 and time.monotonic() < deadline:
+            time.sleep(.05)
+        self.assertEqual(len(self.call("status")["active"]), 4)
         data = self.wait()
         self.assertEqual(data["pending"], 0, data["message"])
-        self.assertCountEqual([r["state"] for r in data["items"]], ["ok", "skipped"], data)
+        self.assertCountEqual([r["state"] for r in data["items"]], ["ok"] * 4 + ["skipped"], data)
         self.assertEqual(self.source.read_bytes(), initial)
-        output = next(self.data.rglob("*.mp4"))
-        self.assertLess(output.stat().st_size, len(initial))
+        outputs = list(self.data.rglob("*.mp4"))
+        self.assertEqual(len(outputs), 4)
+        self.assertTrue(all(output.stat().st_size < len(initial) for output in outputs))
         self.assertEqual(Library(self.data).dispatch("compression/status", {})["saved"],
-                         len(initial) - output.stat().st_size)
+                         sum(len(initial) - output.stat().st_size for output in outputs))

@@ -29,7 +29,8 @@ function openCompression(file = null) {
   const actions = el("div", "", "actions");
   const tabs = el("div"), list = el("div");
   const policy = el("p", "", "hint");
-  box.append(el("div", "H.265  /  CRF 27  /  medium", "encode-profile"),
+  const profile = el("div", "", "encode-profile");
+  box.append(profile,
     el("p", "保留分辨率和帧率，复制音频。整片校验通过、体积缩小至少 15% 且节省至少 10 MB 才保存。", "hint"),
     target, schedule, mode, folder, actions, summary, policy, tabs, list);
   content.append(box);
@@ -77,16 +78,18 @@ function openCompression(file = null) {
 
   function render(data) {
     const busy = data.running || data.pending > 0;
+    const jobs = data.active ?? (data.current ? [{name: data.current, stage: data.message, progress: data.progress}] : []);
+    profile.textContent = data.active ? "GPU · H.265 NVENC  /  P6  /  CQ 33" : "H.265  /  CRF 27  /  medium";
     if (!snapshot && busy) night.checked = data.night;
     night.disabled = data.running;
     replace.disabled = busy;
     replace.checked = busy && data.replace;
     destination(data);
     target.hidden = busy;
-    policy.textContent = data.pause_after ? "当前文件处理完会自动暂停。请保持映目运行，可以关闭此面板。"
+    policy.textContent = data.pause_after ? "不再开始新文件。正在处理的文件全部结束后自动暂停，请保持映目运行。"
       : busy ? "此处控制整个队列。立即暂停或退出映目后，未完成的文件下次从头压缩。"
       : file ? "单片不限大小和时长，直接压缩整片。"
-      : "按现有索引处理。跳过小于 50 MB 或不足 5 分钟的视频。其余先试压三段，预计整片也要达到上述两项要求。";
+      : (data.active ? "最多同时处理 4 部。" : "") + "按现有索引处理。跳过小于 50 MB 或不足 5 分钟的视频。其余先试压三段，预计整片也要达到上述两项要求。";
     const changed = !snapshot || data.running !== snapshot.running || busy !== !!snapshot.pending
       || data.pause_after !== snapshot.pause_after || !!data.current !== !!snapshot.current;
     if (changed) {
@@ -123,15 +126,16 @@ function openCompression(file = null) {
       }
     }
     const headline = el("div", "", "source-line");
-    headline.append(el("strong", data.message || (data.pending ? "上次任务已暂停" : "准备就绪")),
+    headline.append(el("strong", data.active && jobs.length ? "正在处理 " + jobs.length + " 部"
+      : data.message || (data.pending ? "上次任务已暂停" : "准备就绪")),
       el("span", data.pending ? "已处理 " + (data.total - data.pending) + " / " + data.total : "待处理 0 部", "meta"));
     summary.replaceChildren(headline);
-    if (data.current) {
+    for (const job of jobs) {
       const bar = el("progress");
       bar.max = 100;
-      bar.value = data.progress;
-      bar.setAttribute("aria-label", data.message);
-      summary.append(el("div", data.current + " · " + data.progress + "%", "path"), bar);
+      bar.value = job.progress;
+      bar.setAttribute("aria-label", job.name + " · " + job.stage);
+      summary.append(el("div", job.name + " · " + job.stage + " " + job.progress + "%", "path"), bar);
     }
     summary.append(el("p", "全部已完成文件比压缩前合计小 " + sizeLabel(data.saved), "meta"));
     const refresh = !snapshot || JSON.stringify(snapshot.items) !== JSON.stringify(data.items);
