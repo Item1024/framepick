@@ -200,6 +200,7 @@ class CompressionQueue:
         self.folder = catalog.db_path.resolve().parent / "compressed"
         self.lock = threading.Lock()
         self.stop = threading.Event()
+        self.pause_after = threading.Event()
         self.worker = None
         self.message = self.current = ""
         self.progress = 0
@@ -226,6 +227,7 @@ class CompressionQueue:
                 JOIN files f ON f.id=c.file ORDER BY c.finished DESC,c.file DESC""")]
         saved = sum(r["size"] - r["output"] for r in items if r["state"] == "ok")
         return dict(running=running, pending=pending, night=bool(night), replace=bool(replace), message=self.message,
+                    pause_after=running and self.pause_after.is_set(),
                     total=max(pending, total[0] if total and pending else 0),
                     current=self.current, progress=self.progress, folder=str(self.folder),
                     items=items, saved=saved)
@@ -247,15 +249,22 @@ class CompressionQueue:
         if action == "status":
             return self.status()
         with self.lock:
-            if action == "pause":
-                self.stop.set()
+            if action in ("pause", "pause-after"):
+                if action == "pause-after" and self.current:
+                    self.pause_after.set()
+                else:
+                    self.stop.set()
                 return self.status()
+            if action == "terminate" and self.worker:
+                self.stop.set()
+                # Let the worker close its temporary files and finish any replacement transaction.
+                self.worker.join()
             if self.worker and self.worker.is_alive():
                 raise ValueError("请先暂停压缩。")
-            if action == "clear":
+            if action in ("clear", "terminate"):
                 with self.catalog.connect() as db:
                     db.execute("DELETE FROM compression_queue")
-                self.message = "已取消待压缩任务，已完成的操作不变。"
+                self.message = "已清空压缩待办，已完成的操作不变。"
                 return self.status()
             if action == "start":
                 self.enqueue(data)
@@ -266,6 +275,7 @@ class CompressionQueue:
             else:
                 raise ValueError("未知压缩操作。")
             self.stop.clear()
+            self.pause_after.clear()
             self.message = "准备压缩"
             self.worker = threading.Thread(target=self.run, daemon=True)
             self.worker.start()
@@ -430,6 +440,9 @@ class CompressionQueue:
                         ORDER BY q.file LIMIT 1""").fetchone()
                 if not task:
                     self.message = "队列已完成"
+                    return
+                if self.pause_after.is_set():
+                    self.message = "当前文件已处理，队列已暂停。"
                     return
                 if task["night"] and not in_window():
                     self.message = "等待夜间时段 00:00–07:00"

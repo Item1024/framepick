@@ -176,7 +176,7 @@ ROUTES = {"state", "local", "online", "merge", "settings", "roots/add", "roots/s
           "roots/remove", "link", "play", "pick", "duplicates/start", "duplicates/status",
           "health/status", "health/start", "health/pause", "health/resume", "health/clear",
           "compression/status", "compression/start", "compression/pause", "compression/resume", "compression/clear",
-          "compression/play",
+          "compression/pause-after", "compression/terminate", "compression/play",
           "health/detail", "review/list", "review/play", "cover", "favorite", "history/clear",
           "posters/privacy", "posters/plan", "posters/upload", "posters/reset", "posters/auto",
           "posters/select", "posters/preview"}

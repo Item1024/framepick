@@ -99,6 +99,73 @@ class CompressionTests(unittest.TestCase):
             self.call("resume")
             self.assertEqual(self.wait()["items"][0]["state"], "failed")
 
+    @patch("compression.MIN_SAVED_BYTES", 10)
+    def test_pause_after_finishes_replacement_then_resumes_next_file(self):
+        other = self.root / "next.mp4"
+        other.write_bytes(b"second" * 100)
+        self.lib.catalog.rescan(self.rid)
+        started, finish = threading.Event(), threading.Event()
+
+        def encode(source, partial, sample, progress, check):
+            partial.write_bytes(b"verified")
+            started.set()
+            finish.wait(5)
+            check()
+
+        with patch("compression.transcode", encode):
+            self.call("start", files=[1, 2], replace=True)
+            try:
+                self.assertTrue(started.wait(3))
+                self.assertTrue(self.call("pause-after")["pause_after"])
+                self.assertTrue(self.call("status")["running"])
+            finally:
+                finish.set()
+            paused = self.wait()
+            self.assertFalse(paused["pause_after"])
+            self.assertEqual(paused["pending"], 1)
+            self.assertTrue(paused["replace"])
+            self.assertEqual(self.source.read_bytes(), b"verified")
+            self.assertEqual(other.read_bytes(), b"second" * 100)
+            self.call("resume")
+            self.assertEqual(self.wait()["pending"], 0)
+            self.assertEqual(other.read_bytes(), b"verified")
+
+    @patch("compression.MIN_SAVED_BYTES", 10)
+    def test_terminate_interrupts_current_clears_pending_and_preserves_completed(self):
+        for n in [2, 3]:
+            (self.root / f"{n}.mp4").write_bytes(b"keep" * 100)
+        self.lib.catalog.rescan(self.rid)
+        started = threading.Event()
+
+        def encode(source, partial, sample, progress, check):
+            partial.write_bytes(b"encoded")
+            if source != self.source:
+                started.set()
+                self.lib.compression.stop.wait(5)
+                check()
+
+        with patch("compression.transcode", encode):
+            self.call("start", files=[1, 2, 3], replace=True)
+            self.assertTrue(started.wait(3))
+            self.call("pause-after")
+            data = self.call("terminate")
+        self.assertFalse(data["running"])
+        self.assertEqual(data["pending"], 0)
+        self.assertEqual(len(data["items"]), 1)
+        self.assertTrue(data["items"][0]["replaced"])
+        self.assertEqual(self.source.read_bytes(), b"encoded")
+        self.assertFalse(list(self.root.glob(".encoding-*")))
+        for n in [2, 3]:
+            self.assertEqual((self.root / f"{n}.mp4").read_bytes(), b"keep" * 100)
+
+    def test_terminate_during_night_wait(self):
+        with patch("compression.in_window", return_value=False):
+            self.call("start", root=self.rid, night=True)
+            data = self.call("terminate")
+        self.assertFalse(data["running"])
+        self.assertEqual(data["pending"], 0)
+        self.assertFalse(data["items"])
+
     @patch.multiple("compression", MIN_BATCH_BYTES=50, MIN_SAVED_BYTES=10)
     def test_failure_continues_and_small_savings_not_published(self):
         for n in [2, 3]:

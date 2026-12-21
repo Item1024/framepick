@@ -83,14 +83,25 @@ function openCompression(file = null) {
     replace.checked = busy && data.replace;
     destination(data);
     target.hidden = busy;
-    policy.textContent = busy ? "此处控制整个队列。关闭面板后继续运行。暂停或退出映目后，当前文件下次从头压缩。"
+    policy.textContent = data.pause_after ? "当前文件处理完会自动暂停。请保持映目运行，可以关闭此面板。"
+      : busy ? "此处控制整个队列。立即暂停或退出映目后，未完成的文件下次从头压缩。"
       : file ? "单片不限大小和时长，直接压缩整片。"
       : "按现有索引处理。跳过小于 50 MB 或不足 5 分钟的视频。其余先试压三段，预计整片也要达到上述两项要求。";
-    const changed = !snapshot || data.running !== snapshot.running || busy !== !!snapshot.pending;
+    const changed = !snapshot || data.running !== snapshot.running || busy !== !!snapshot.pending
+      || data.pause_after !== snapshot.pause_after || !!data.current !== !!snapshot.current;
     if (changed) {
       actions.replaceChildren();
       if (data.running) {
         actions.append(button("暂停压缩", () => update("pause")));
+        if ("pause_after" in data) {
+          const after = button(data.pause_after ? "已设为压完后暂停" : "压完当前后暂停", () => update("pause-after"));
+          after.disabled = data.pause_after || !data.current;
+          actions.append(after, button("终止全部任务", () => {
+            if (confirm("确定终止全部压缩任务？\n\n将停止当前压缩并清空全部待办。已保存的副本和已完成的原片替换不会撤销。")) {
+              update("terminate");
+            }
+          }, "small-btn error"));
+        }
       } else if (data.pending) {
         actions.append(button("继续压缩", () => update("resume", {night: night.checked}), "primary"),
           button("取消待办", () => {
