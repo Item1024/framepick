@@ -1,0 +1,4 @@
+pywebview==6.2.1
+mpv==1.0.8
+pythonnet==3.0.5
+clr-loader==0.2.7.post0

@@ -1,0 +1,459 @@
+"""Serial HEVC conversion with optional replacement after full verification."""
+
+from datetime import datetime
+import json
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+
+from catalog import inside
+from duplicates import TOOLS
+from health import Pause, in_window, probe, volume
+
+
+class Skip(Exception):
+    pass
+
+
+MIN_BATCH_BYTES = 50_000_000
+MIN_SAVED_BYTES = 10_000_000
+ENCODE = ["-c:v", "libx265", "-preset", "medium", "-crf", "27", "-pix_fmt", "yuv420p",
+          "-fps_mode", "passthrough", "-enc_time_base:v", "demux", "-threads:v", "6",
+          "-x265-params", "pools=6:log-level=error", "-tag:v", "hvc1", "-c:a", "copy",
+          "-movflags", "+faststart"]
+
+
+def metadata(path, check):
+    lines = []
+    probe(path, ["-show_streams", "-show_format", "-show_chapters", "-of", "json"],
+          lines.append, [], check)
+    return json.loads("".join(lines))
+
+
+def ffmpeg(source, dest, duration, progress, check, start=None):
+    bundled = TOOLS / "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe"
+    exe = str(bundled) if bundled.is_file() else shutil.which("ffmpeg")
+    if not exe:
+        raise Pause("找不到 FFmpeg，请检查工具目录。")
+    args = [exe, "-nostdin", "-n", "-v", "error", "-xerror", "-err_detect", "explode",
+            "-nostats", "-progress", "pipe:1", "-protocol_whitelist", "file", "-f", "mov"]
+    if start is not None:
+        args += ["-ss", str(start)]
+    args += ["-i", str(source), "-map", "0:v:0", "-map", "0:a"]
+    if start is not None:
+        args += ["-ss", "0", "-t", str(duration), "-map_chapters", "-1"]
+    if dest:
+        args += [*ENCODE, "-f", "mp4", str(dest)]
+    else:
+        # Avoid rounding variable-rate frames to the nominal fps during validation.
+        args += ["-fps_mode", "passthrough", "-enc_time_base:v", "demux", "-f", "null", "-"]
+    if start is None:
+        # Hash the original compressed audio packets alongside the encode / strict decode.
+        args += ["-map", "0:a", "-c:a", "copy", "-f", "hash", "-hash", "sha256", "pipe:1"]
+    flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS if os.name == "nt" else 0
+    check()
+    with tempfile.TemporaryFile() as errors:
+        try:
+            proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                    stderr=errors, creationflags=flags)
+        except OSError as error:
+            raise Pause("无法启动 FFmpeg，请检查工具目录。") from error
+        hashes = []
+        last = time.monotonic()
+
+        def read():
+            nonlocal last
+            for raw in proc.stdout:
+                last = time.monotonic()
+                if raw.startswith(b"out_time_us="):
+                    value = raw.split(b"=")[1].strip()
+                    if value.isdigit():
+                        progress(min(100, int(value) / 10000 / duration))
+                elif raw.startswith(b"SHA256="):
+                    hashes.append(raw.strip())
+
+        with proc:
+            reader = threading.Thread(target=read, daemon=True)
+            reader.start()
+            try:
+                while proc.poll() is None:
+                    check()
+                    if time.monotonic() - last > 180:
+                        raise RuntimeError("FFmpeg 三分钟未报告进度")
+                    try:
+                        proc.wait(.5)
+                    except subprocess.TimeoutExpired:
+                        pass
+            finally:
+                if proc.poll() is None:
+                    proc.kill()
+                reader.join()
+        check()
+        # Windows exposes FFmpeg's -EINVAL as 0xffffffea, not an NT crash.
+        if proc.returncode & 0xf0000000 == 0xc0000000:
+            raise Pause(f"FFmpeg 运行异常，系统代码 {proc.returncode}。")
+        if proc.returncode or errors.tell():
+            errors.seek(0)
+            detail = errors.read(300).decode("utf-8", "replace").strip()
+            raise RuntimeError(("转码失败" if dest else "副本解码失败") + " · " + detail)
+        return hashes
+
+
+def check_savings(original, encoded, full_size=None):
+    saved = original - encoded
+    stage = "整片" if full_size is None else "三段试压预计整片"
+    if saved * 100 < original * 15:
+        raise Skip(f"{stage}缩小不足 15%")
+    # Scale the sample ratio to the source size without rounding at the threshold.
+    estimated = saved if full_size is None else saved * full_size // original
+    if estimated < MIN_SAVED_BYTES:
+        raise Skip(f"{stage}节省不足 10 MB")
+
+
+def sample_savings(source, folder, duration, progress, check):
+    original = encoded = 0
+    for i, fraction in enumerate((.2, .5, .8)):
+        start = int(duration * fraction) - 10
+        sample = folder / f"sample-{i}.tmp"
+
+        def packet(line):
+            nonlocal original
+            fields = line.strip().split(",")
+            if len(fields) >= 2 and fields[1].isdigit() and start <= float(fields[0]) < start + 20:
+                original += int(fields[1])
+
+        probe(source, ["-read_intervals", f"{start}%{start+22}", "-show_entries",
+                       "packet=pts_time,size", "-of", "csv=p=0"], packet, [], check)
+        ffmpeg(source, sample, 20, lambda n: progress("试压", (100*i+n)/3), check, start)
+        encoded += sample.stat().st_size
+    if not original:
+        raise RuntimeError("无法核对试压区间")
+    check_savings(original, encoded, source.stat().st_size)
+
+
+def verify_timing(source, partial, check):
+    def timestamps(path):
+        times = ([], [])
+        warnings = []
+
+        def packet(line):
+            fields = line.strip().split(",")
+            if fields[0] in ("0", "1"):
+                times[int(fields[0])].append(float(fields[1]))
+
+        probe(path, ["-show_entries", "packet=stream_index,pts_time", "-of", "csv=p=0"],
+              packet, warnings, check)
+        if warnings or not all(times):
+            raise RuntimeError("音视频时间戳读取异常")
+        times[0].sort()  # B frames can have a different decode order.
+        return times
+
+    if timestamps(source) != timestamps(partial):
+        raise RuntimeError("音视频时间戳与原片不一致")
+
+
+def transcode(source, partial, sample, progress, check):
+    info = metadata(source, check)
+    streams = info["streams"]
+    if ([s["codec_type"] for s in streams] != ["video", "audio"]
+            or streams[0]["codec_name"] != "h264" or streams[1]["codec_name"] != "aac"):
+        raise Skip("仅处理单画面 H.264 和单音轨 AAC，其他轨道留待复核")
+    video, audio = streams
+    if (video.get("pix_fmt") != "yuv420p" or video["width"] % 2 or video["height"] % 2
+            or any(s.get("rotation") for s in video.get("side_data_list", []))):
+        raise Skip("像素格式、尺寸或旋转信息需复核")
+    duration = float(info["format"]["duration"])
+    if duration <= 0 or not video.get("nb_frames") or abs(float(video["duration"]) - float(audio["duration"])) > 1:
+        raise Skip("帧数或音画时长需复核")
+    if sample:
+        if duration < 300:
+            raise Skip("批量压缩跳过时长不足 5 分钟的原片")
+        sample_savings(source, partial.parent, duration, progress, check)
+    progress("压缩", 0)
+    hashes = ffmpeg(source, partial, duration, lambda n: progress("压缩", n), check)
+    progress("校验", 0)
+    result = metadata(partial, check)
+    v, a = result["streams"]
+    if (v["codec_name"] != "hevc" or v.get("codec_tag_string") != "hvc1"
+            or any(v.get(k) != video.get(k) for k in ("width", "height", "nb_frames", "pix_fmt"))
+            or v.get("sample_aspect_ratio", "1:1") != video.get("sample_aspect_ratio", "1:1")
+            or any(a.get(k) != audio.get(k) for k in ("codec_name", "sample_rate", "channels", "nb_frames"))
+            or len(info["chapters"]) != len(result["chapters"])
+            or abs(float(result["format"]["duration"]) - duration) > .1
+            or any(abs(float(before[k]) - float(after[k])) > .05
+                   for before, after in ((video, v), (audio, a)) for k in ("start_time", "duration"))):
+        raise RuntimeError("副本的帧数、尺寸、音轨、章节或时间信息不符")
+    verified = ffmpeg(partial, None, duration, lambda n: progress("校验", n), check)
+    if len(hashes) != 1 or hashes != verified:
+        raise RuntimeError("副本音频数据与原片不一致")
+    progress("核对时间戳", 0)
+    verify_timing(source, partial, check)
+
+
+class CompressionQueue:
+    def __init__(self, catalog):
+        self.catalog = catalog
+        self.folder = catalog.db_path.resolve().parent / "compressed"
+        self.lock = threading.Lock()
+        self.stop = threading.Event()
+        self.worker = None
+        self.message = self.current = ""
+        self.progress = 0
+        with catalog.connect() as db:
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS compression_queue(
+                    file INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+                    device TEXT, size INTEGER, modified INTEGER, night INTEGER, sample INTEGER);
+                CREATE TABLE IF NOT EXISTS compression_reports(
+                    file INTEGER PRIMARY KEY REFERENCES files(id) ON DELETE CASCADE,
+                    state TEXT, reason TEXT, size INTEGER, output INTEGER, finished TEXT);
+            """)
+            for table, column in (("compression_queue", "replace_original"), ("compression_reports", "replaced")):
+                if column not in {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}:
+                    db.execute(f"ALTER TABLE {table} ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
+
+    def status(self):
+        running = bool(self.worker and self.worker.is_alive())
+        with self.catalog.connect() as db:
+            pending, night, replace = db.execute(
+                "SELECT count(*),max(night),max(replace_original) FROM compression_queue").fetchone()
+            total = db.execute("SELECT value FROM preferences WHERE name='compression_total'").fetchone()
+            items = [dict(r) for r in db.execute("""SELECT f.id,f.name,c.* FROM compression_reports c
+                JOIN files f ON f.id=c.file ORDER BY c.finished DESC,c.file DESC""")]
+        saved = sum(r["size"] - r["output"] for r in items if r["state"] == "ok")
+        return dict(running=running, pending=pending, night=bool(night), replace=bool(replace), message=self.message,
+                    total=max(pending, total[0] if total and pending else 0),
+                    current=self.current, progress=self.progress, folder=str(self.folder),
+                    items=items, saved=saved)
+
+    def copy_path(self, file):
+        with self.catalog.connect() as db:
+            row = db.execute("""SELECT f.root_id,f.path,r.path AS root,c.output,c.replaced
+                FROM compression_reports c JOIN files f ON f.id=c.file JOIN roots r ON r.id=f.root_id
+                WHERE c.state='ok' AND c.file=?""", (file,)).fetchone()
+        if row:
+            path = Path(row["path"])
+            if not row["replaced"]:
+                path = self.folder / str(row["root_id"]) / path.relative_to(row["root"])
+            if path.resolve() == path and path.is_file() and path.stat().st_size == row["output"]:
+                return str(path)
+        raise ValueError("没有可播放的已校验文件，文件可能已移走或更改。")
+
+    def command(self, action, data):
+        if action == "status":
+            return self.status()
+        with self.lock:
+            if action == "pause":
+                self.stop.set()
+                return self.status()
+            if self.worker and self.worker.is_alive():
+                raise ValueError("请先暂停压缩。")
+            if action == "clear":
+                with self.catalog.connect() as db:
+                    db.execute("DELETE FROM compression_queue")
+                self.message = "已取消待压缩任务，已完成的操作不变。"
+                return self.status()
+            if action == "start":
+                self.enqueue(data)
+            elif action == "resume":
+                with self.catalog.connect() as db:
+                    if "night" in data:
+                        db.execute("UPDATE compression_queue SET night=?", (bool(data["night"]),))
+            else:
+                raise ValueError("未知压缩操作。")
+            self.stop.clear()
+            self.message = "准备压缩"
+            self.worker = threading.Thread(target=self.run, daemon=True)
+            self.worker.start()
+            return self.status()
+
+    def check_folder(self):
+        if self.folder.resolve() != self.folder:
+            raise ValueError("输出目录不能重定向。")
+        for r in self.catalog.roots():
+            root = Path(r["path"])
+            if inside(root, self.folder) or inside(self.folder, root):
+                raise ValueError("副本目录与片库重叠，请先移出重叠的片库目录。")
+
+    def enqueue(self, data):
+        if ("root" in data) == ("files" in data):
+            raise ValueError("请选择一个目录或已收录的视频。")
+        replace = data.get("replace", False)
+        if type(replace) is not bool:
+            raise ValueError("请选择有效的保存方式。")
+        if not replace:
+            self.check_folder()
+        sample = "root" in data
+        with self.catalog.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if db.execute("SELECT 1 FROM compression_queue").fetchone():
+                raise ValueError("请先继续或取消已有队列。")
+            if sample:
+                clause, args = "f.root_id=?", [int(data["root"])]
+            else:
+                args = data["files"]
+                if not isinstance(args, list) or not args or any(type(i) is not int for i in args):
+                    raise ValueError("请选择已收录的视频。")
+                clause = "f.id IN (" + ",".join("?" for _ in args) + ")"
+            rows = db.execute(f"""SELECT f.id,r.path,m.size,m.modified FROM files f
+                    JOIN roots r ON r.id=f.root_id JOIN media m ON m.file=f.id WHERE {clause}""", args).fetchall()
+            if not rows or (not sample and len(rows) != len(args)):
+                raise ValueError("没有找到所选视频，请先重新扫描。")
+            devices = {p: volume(Path(p)) for p in {r["path"] for r in rows}}
+            if None in devices.values():
+                raise ValueError("请先连接原磁盘。")
+            db.execute("INSERT OR REPLACE INTO preferences VALUES('compression_total',?)", (len(rows),))
+            db.executemany("INSERT INTO compression_queue VALUES(?,?,?,?,?,?,?)",
+                           ((r["id"], str(devices[r["path"]]), r["size"], r["modified"],
+                             bool(data.get("night")), sample, replace) for r in rows))
+
+    def close(self):
+        self.stop.set()
+        if self.worker:
+            self.worker.join(5)
+
+    @staticmethod
+    def record(db, task, state, reason, size):
+        if not db.execute("DELETE FROM compression_queue WHERE file=?", (task["file"],)).rowcount:
+            raise Pause("任务已移出片库。")
+        if size is not None:
+            db.execute("INSERT OR REPLACE INTO compression_reports VALUES(?,?,?,?,?,?,?)",
+                       (task["file"], state, reason, task["size"], size, datetime.now().isoformat(timespec="seconds"),
+                        state == "ok" and task["replace_original"]))
+
+    def process(self, task):
+        root = Path(task["root"])
+        replace = bool(task["replace_original"])
+        storage = root if replace else self.folder.parent
+
+        def check():
+            if self.stop.is_set():
+                raise Pause("已暂停，继续时从当前文件开头压缩。")
+            if str(volume(root)) != task["device"]:
+                raise Pause("磁盘断开或卷标识改变，请接回原磁盘。")
+            if shutil.disk_usage(storage).free < 1024**3:
+                raise Pause("目标盘剩余不足 1 GB，已暂停。")
+
+        def progress(stage, percent):
+            self.message, self.progress = "正在" + stage, int(percent)
+
+        def unchanged():
+            stat = source.stat()
+            if (stat.st_size, stat.st_mtime_ns) != (task["size"], task["modified"]) or not os.path.samestat(initial, stat):
+                raise RuntimeError("原片有变化，请重新扫描后再试")
+
+        check()
+        source = Path(self.catalog.file_path(task["file"]))
+        if source != Path(task["path"]) or not inside(source, root):
+            raise Skip("源路径发生变化，请重新扫描")
+        initial = source.stat()
+        unchanged()
+        if task["replaced"] and task["verified"] == task["size"]:
+            return None
+        if source.suffix.lower() != ".mp4":
+            raise Skip("仅处理 MP4 文件")
+        if task["health"] in ("review", "failed"):
+            raise Skip("已有异常体检记录，需复核")
+        dest = source
+        if not replace:
+            self.check_folder()
+            dest = self.folder / str(task["root_id"]) / source.relative_to(root)
+            if dest.resolve() != dest:
+                raise Skip("目标已重定向，未写入")
+            if dest.exists():
+                if dest.is_file() and dest.stat().st_size == task["verified"]:
+                    return None  # Preserve the earlier successful report.
+                raise Skip("目标已存在，未覆盖")
+        if task["sample"] and task["size"] < MIN_BATCH_BYTES:
+            raise Skip("批量压缩跳过小于 50 MB 的原片")
+        if not replace:
+            dest.parent.mkdir(parents=True, exist_ok=True)
+        if shutil.disk_usage(storage).free < task["size"] + 1024**3:
+            raise Pause("请预留一部原片大小和 1 GB 可用空间。")
+        with tempfile.TemporaryDirectory(dir=dest.parent, prefix=".encoding-", ignore_cleanup_errors=True) as work:
+            partial = Path(work) / "partial.tmp"
+            published = False
+            try:
+                transcode(source, partial, task["sample"], progress, check)
+                check()
+                unchanged()
+                output = partial.stat()
+                size = output.st_size
+                if not size or partial.resolve() != partial:
+                    raise RuntimeError("临时文件异常")
+                check_savings(task["size"], size)
+                if replace:
+                    with partial.open("r+b") as f:
+                        os.fsync(f.fileno())
+                with self.catalog.lock:
+                    if self.catalog.file_path(task["file"]) != str(source) or dest.resolve() != dest:
+                        raise Pause("目录发生变化，请检查片库。")
+                    if replace:
+                        # Prepare the catalog changes first. A failed rename rolls them back.
+                        with self.catalog.connect() as db:
+                            self.record(db, task, "ok", "", size)
+                            db.execute("UPDATE media SET size=?,modified=? WHERE file=?",
+                                       (size, output.st_mtime_ns, task["file"]))
+                            db.execute("DELETE FROM health_reports WHERE file=?", (task["file"],))
+                            check()
+                            unchanged()
+                            os.replace(partial, source)
+                            published = True
+                        return size
+                    self.check_folder()
+                    # Windows rename fails if the destination appeared during the encode.
+                    if os.name == "nt":
+                        partial.rename(dest)
+                    else:
+                        os.link(partial, dest)
+                return size
+            except Exception as error:
+                if published:
+                    raise Pause("文件已替换，片库记录写入异常，请重新扫描后核对。") from error
+                check()
+                raise
+
+    def run(self):
+        failures = 0
+        try:
+            while not self.stop.is_set():
+                with self.catalog.connect() as db:
+                    task = db.execute("""SELECT q.*,f.root_id,f.name,f.path,r.path AS root,h.state AS health,
+                        c.output AS verified,c.replaced
+                        FROM compression_queue q JOIN files f ON q.file=f.id JOIN roots r ON r.id=f.root_id
+                        LEFT JOIN health_reports h ON h.file=q.file
+                        LEFT JOIN compression_reports c ON c.file=q.file AND c.state='ok'
+                        ORDER BY q.file LIMIT 1""").fetchone()
+                if not task:
+                    self.message = "队列已完成"
+                    return
+                if task["night"] and not in_window():
+                    self.message = "等待夜间时段 00:00–07:00"
+                    self.stop.wait(15)
+                    continue
+                self.current, self.progress, self.message = task["name"], 0, "正在检查原片"
+                state, reason, size = "ok", "", 0
+                try:
+                    size = self.process(task)
+                except Pause:
+                    raise
+                except Skip as error:
+                    state, reason = "skipped", str(error)
+                except Exception as error:
+                    state, reason = "failed", str(error)[:400]
+                if not (task["replace_original"] and state == "ok" and size is not None):
+                    with self.catalog.connect() as db:
+                        self.record(db, task, state, reason, size)
+                self.current = ""
+                failures = failures + 1 if state == "failed" else 0
+                if failures >= 3:
+                    raise Pause("连续三部失败，请检查记录。")
+            self.message = "已暂停"
+        except Exception as error:
+            self.message = str(error)
+        finally:
+            self.current = ""

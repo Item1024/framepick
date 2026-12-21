@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101115">
+  <title>映目 · 个人作品库</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/art.js" defer></script>
+  <script src="/posters.js" defer></script>
+  <script src="/app.js" defer></script>
+  <script src="/health.js" defer></script>
+  <script src="/compression.js" defer></script>
+</head>
+<body>
+  <header class="mast">
+    <button id="menu" class="square" aria-label="展开导航" aria-controls="navigation" aria-expanded="false" data-icon="menu"></button>
+    <a class="brand" href="/" aria-label="映目首页">
+      <svg width="38" height="38" viewBox="0 0 40 40" fill="currentColor" aria-hidden="true">
+        <path transform="rotate(-12 3 14)" d="M3 14V11a4 4 0 0 1 4-4h6l-5 7zm8 0 5-7h8l-5 7zm11 0 5-7h6a4 4 0 0 1 3 1l-4 6z"/>
+        <path fill-rule="evenodd" d="M3 16h34v15a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6zm13 5v11l10-5.5z"/>
+      </svg>
+      <span>映目<small>FILM SHELF</small></span>
+    </a>
+    <form id="search-form" role="search">
+      <button class="square" aria-label="搜索" data-icon="search"></button>
+      <input id="query" type="search" placeholder="搜索片名、演员或番号" aria-label="搜索片名、演员或番号" autocomplete="off" maxlength="200">
+      <kbd>/</kbd>
+      <button id="source-shortcut" type="button" title="资料源设置"><span id="source-count"></span></button>
+    </form>
+    <button id="privacy" class="quiet" aria-label="隐藏封面" title="隐藏封面" data-icon="eye"><span>隐藏封面</span></button>
+    <button id="add-small" class="primary" data-icon="plus" aria-label="添加目录"><span>添加目录</span></button>
+  </header>
+  <button id="scrim" hidden aria-label="收起导航"></button>
+  <aside id="navigation" aria-label="片库导航">
+    <nav>
+      <h2>资料库</h2>
+      <button id="all-roots" class="root active" data-icon="library">我的片库<b id="local-count"></b></button>
+      <button id="saved" class="root" data-icon="heart">我的收藏</button>
+      <button id="history" class="root" data-icon="clock">播放历史</button>
+      <button id="cast" class="root" data-icon="users">演员库</button>
+      <div class="section-head"><h2>本地目录</h2><button id="manage" class="square" aria-label="管理目录" title="管理目录" data-icon="folderEdit"></button></div>
+      <div id="root-list"></div>
+      <h2>视频工具</h2>
+      <button id="posters" class="root" data-icon="poster">封面管理</button>
+      <button id="duplicates" class="root" data-icon="copy">重复检查</button>
+      <button id="health" class="root" data-icon="pulse">视频体检</button>
+      <button id="compression" class="root" data-icon="compress">批量压缩</button>
+      <button id="review" class="root" data-icon="split">画质对比</button>
+    </nav>
+    <button id="settings-button" class="root" data-icon="settings">资料源设置</button>
+  </aside>
+  <main>
+    <div id="view-back"></div>
+    <header class="index-heading">
+      <div class="heading-title"><h1 id="view-title">我的片库</h1><span id="total" class="total"></span></div>
+      <button id="clear-history" class="quiet" hidden>清空历史</button>
+      <div class="tools">
+        <button id="filter-button" class="small-btn" data-icon="filter" aria-haspopup="dialog">筛选</button>
+        <label class="sort-control" data-icon="sort">
+          <select id="sort" aria-label="排序">
+            <option value="default">默认排序</option>
+            <option value="added">最近添加</option>
+            <option value="name">片名顺序</option>
+            <option value="size">体积降序</option>
+            <option value="duration">时长降序</option>
+            <option value="quality">高清优先</option>
+            <option value="actor">演员姓名</option>
+          </select>
+          <span data-icon="chevron" aria-hidden="true"></span>
+        </label>
+        <div class="switcher" role="group" aria-label="显示方式">
+          <button id="grid-mode" class="square" aria-label="网格视图" title="网格视图" data-icon="grid" aria-pressed="true"></button>
+          <button id="poster-mode" class="square" aria-label="海报视图" title="海报视图" data-icon="poster" aria-pressed="false"></button>
+          <button id="list-mode" class="square" aria-label="列表视图" title="列表视图" data-icon="list" aria-pressed="false"></button>
+        </div>
+      </div>
+    </header>
+    <div id="active-filters" aria-label="已选条件" role="group"></div>
+    <div id="messages" role="status" aria-live="polite"></div>
+    <div id="people"></div>
+    <div id="filters" hidden><button data-filter="all" class="pill" aria-pressed="true">全部作品</button><button data-filter="local" class="pill" aria-pressed="false">本地已有</button></div>
+    <section id="works" aria-label="作品列表" aria-busy="true"></section>
+    <div id="pagination"></div>
+  </main>
+  <dialog id="panel" aria-labelledby="panel-title">
+    <div class="panel-head"><h2 id="panel-title"></h2><button id="close-panel" class="square" aria-label="关闭" data-icon="close"></button></div>
+    <div id="panel-content"></div>
+    <div id="panel-status" role="status"></div>
+  </dialog>
+  <div id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
