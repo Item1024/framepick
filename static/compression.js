@@ -31,11 +31,11 @@ function openCompression(file = null) {
   const policy = el("p", "", "hint");
   const profile = el("div", "", "encode-profile");
   box.append(profile,
-    el("p", "保留分辨率和帧率，复制音频。整片校验通过、体积缩小至少 15% 且节省至少 10 MB 才保存。", "hint"),
+    el("p", "按开头尺寸输出，画面大小变化时等比缩放填边。复制音频，整片校验通过、缩小至少 15% 且节省至少 10 MB 才保存。", "hint"),
     target, schedule, mode, folder, actions, summary, policy, tabs, list);
   content.append(box);
   let snapshot, timer, request = 0, filter = "all", limit = 30;
-  const labels = {all: "全部", ok: "已完成", skipped: "跳过", failed: "失败"};
+  const labels = {all: "全部", ok: "已完成", review: "待复核", skipped: "跳过", failed: "失败"};
 
   function destination(data) {
     folder.classList.toggle("error", replace.checked);
@@ -63,11 +63,12 @@ function openCompression(file = null) {
       top.append(el("span", r.replaced ? "已替换原片" : labels[r.state], "file-badge" + (r.state === "ok" ? "" : " offline")),
         el("span", r.finished.replace("T", " "), "meta"));
       record.append(top, el("strong", r.name));
-      if (r.state === "ok") {
+      if (r.state === "ok" || r.state === "review") {
+        if (r.state === "review") record.append(el("div", r.reason + " 请检查音画同步。", "path"));
         const numbers = el("div", "", "source-line");
         numbers.append(el("span", sizeLabel(r.size) + " → " + sizeLabel(r.output) + " · 缩小 " +
           ((1 - r.output / r.size) * 100).toFixed(1) + "%", "meta"),
-          button(r.replaced ? "播放压缩后的视频" : "播放副本",
+          button(r.replaced ? "播放压缩后的视频" : r.state === "review" ? "播放待复核副本" : "播放副本",
             () => action(() => api("compression/play", {file: r.id}), "正在打开视频…")));
         record.append(numbers);
       } else record.append(el("div", r.reason, "path"));
@@ -90,6 +91,10 @@ function openCompression(file = null) {
       : busy ? "此处控制整个队列。立即暂停或退出映目后，未完成的文件下次从头压缩。"
       : file ? "单片不限大小和时长，直接压缩整片。"
       : (data.active ? "最多同时处理 4 部。" : "") + "按现有索引处理。跳过小于 50 MB 或不足 5 分钟的视频。其余先试压三段，预计整片也要达到上述两项要求。";
+    if (data.review_folder) {
+      policy.textContent += " 连续 10 部失败会暂停。时间戳修复仅另存待复核副本，保留原片。";
+      if (data.items.some(r => r.state === "review")) policy.append(el("span", "待复核目录 " + data.review_folder, "path"));
+    }
     const changed = !snapshot || data.running !== snapshot.running || busy !== !!snapshot.pending
       || data.pause_after !== snapshot.pause_after || !!data.current !== !!snapshot.current;
     if (changed) {

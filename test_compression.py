@@ -83,7 +83,7 @@ class CompressionTests(unittest.TestCase):
     def test_interrupt_during_encoding_keeps_pending_and_removes_partial(self):
         started = threading.Event()
 
-        def block(source, partial, sample, progress, check):
+        def block(source, partial, sample, progress, check, repair=False):
             partial.write_bytes(b"partial")
             started.set()
             while True:
@@ -107,7 +107,7 @@ class CompressionTests(unittest.TestCase):
         self.lib.catalog.rescan(self.rid)
         started, finish = threading.Event(), threading.Event()
 
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             partial.write_bytes(b"verified")
             started.set()
             finish.wait(5)
@@ -138,7 +138,7 @@ class CompressionTests(unittest.TestCase):
         self.lib.catalog.rescan(self.rid)
         started = threading.Event()
 
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             partial.write_bytes(b"encoded")
             if source != self.source:
                 started.set()
@@ -194,7 +194,7 @@ class CompressionTests(unittest.TestCase):
         entered = queue.Queue()
         gates = {p: threading.Event() for p in self.root.iterdir()}
 
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             progress("压缩", 33)
             entered.put(source)
             gates[source].wait(6)
@@ -231,7 +231,7 @@ class CompressionTests(unittest.TestCase):
         self.lib.catalog.rescan(self.rid)
         ready = threading.Barrier(5)
 
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             partial.write_bytes(b"temp")
             ready.wait(5)
             self.lib.compression.stop.wait(5)
@@ -253,7 +253,7 @@ class CompressionTests(unittest.TestCase):
         (self.root / "second.mp4").write_bytes(b"x" * 800)
         self.lib.catalog.rescan(self.rid)
 
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             self.lib.compression.stop.wait(3)
             check()
 
@@ -276,7 +276,7 @@ class CompressionTests(unittest.TestCase):
             (self.root / f"{n}.mp4").write_bytes(b"x" * 100)
         self.lib.catalog.rescan(self.rid)
 
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             if source == self.source:
                 raise RuntimeError("解码失败")
             partial.write_bytes(b"x" * (86 if source.stem == "2" else 85))
@@ -311,7 +311,7 @@ class CompressionTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.call("play", file=1)
 
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             partial.write_bytes(b"copy")
 
         with patch("compression.transcode", encode):
@@ -339,15 +339,95 @@ class CompressionTests(unittest.TestCase):
         self.assertIn("体检", data["items"][0]["reason"])
 
     def test_limit_consecutive_failures(self):
-        for i in range(3):
+        for i in range(10):
             (self.root / f"sample-{i}.mp4").write_bytes(b"video")
         self.lib.catalog.rescan(self.rid)
         with patch("compression.transcode", side_effect=RuntimeError("解码失败")):
-            self.call("start", files=[1, 2, 3, 4])
+            self.call("start", files=list(range(1, 12)))
             status = self.wait()
         self.assertEqual(status["pending"], 1)
-        self.assertEqual(len(status["items"]), 3)
-        self.assertIn("连续", status["message"])
+        self.assertEqual(len(status["items"]), 10)
+        self.assertIn("连续 10 部", status["message"])
+
+    @patch("compression.MIN_SAVED_BYTES", 10)
+    def test_repair_only_publishes_review_copy_and_never_overwrites(self):
+        from compression import RetryTiming
+        original = self.source.read_bytes()
+
+        def encode(source, partial, sample, progress, check, repair=False):
+            if not repair:
+                partial.write_bytes(b"failed attempt")
+                raise RetryTiming("Non-monotonic DTS")
+            partial.write_bytes(b"review")
+            return "视频时间戳最大偏差 42 ms"
+
+        with patch("compression.transcode", encode):
+            self.call("start", files=[1], replace=True)
+            status = self.wait()
+            row = status["items"][0]
+            self.assertEqual(row["state"], "review", row)
+            self.assertIn("42 ms", row["reason"])
+            self.assertFalse(row["replaced"])
+            self.assertEqual(status["saved"], 0)
+            path = self.data / "compressed" / "review" / str(self.rid) / self.source.name
+            self.assertEqual(self.lib.compression.copy_path(1), str(path))
+            self.assertEqual(path.read_bytes(), b"review")
+            self.call("start", files=[1], replace=True)
+            self.assertEqual(self.wait()["items"][0], row)
+            self.assertEqual(self.source.read_bytes(), original)
+            self.assertEqual(list(self.root.iterdir()), [self.source])
+
+    def test_timing_analysis_allows_only_bounded_video_drift_for_review(self):
+        from compression import verify_timing
+
+        def packets(path, options, consume, warnings, check):
+            for row in ["0,0", "1,0", "0,0.040", "1,0.040"] if path == self.source else rows:
+                consume(row)
+
+        with patch("compression.probe", packets):
+            rows = ["0,0", "1,0", "0,0.081", "1,0.040"]
+            check = lambda: None
+            note = verify_timing(self.source, self.base / "output", check, repair=True)
+            self.assertIn("41.000 ms", note)
+            with self.assertRaisesRegex(RuntimeError, "视频.*41.000 ms"):
+                verify_timing(self.source, self.base / "output", check)
+            for rows in (["0,0", "1,0", "0,0.160", "1,0.040"],
+                         ["0,0", "1,0", "0,0", "1,0.040"],
+                         ["0,0", "1,0", "0,0.040", "1,0.041"],
+                         ["0,0", "1,0", "1,0.040"]):
+                with self.assertRaisesRegex(RuntimeError, "时间戳"):
+                    verify_timing(self.source, self.base / "output", check, repair=True)
+
+    def test_compatibility_retry_is_bounded_and_sticks_for_full_encode(self):
+        from compression import transcode
+        for issue in ("[h264 @ test] decode_slice_header error", "Hardware frames are smaller than the encoder"):
+            calls = []
+
+            def probe(path, options, consume, warnings, check):
+                if "frame=width,height" in options:
+                    consume("720,406")
+                    consume("")
+                else:
+                    consume(options[options.index("-read_intervals")+1].split("%")[0] + ",10000")
+
+            def encode(source, partial, duration, progress, check, start=None, **kwargs):
+                calls.append((start, kwargs.get("compat")))
+                if len(calls) == 1 or start is None:
+                    partial.write_bytes(b"partial")
+                    raise RuntimeError(issue)
+                self.assertFalse(partial.exists())
+                partial.write_bytes(b"small")
+
+            self.resize_source(100_000_000)
+            work = self.base / issue.split()[0]
+            work.mkdir()
+            with patch("compression.metadata", return_value=self.video_info(300)), \
+                    patch("compression.probe", probe), patch("compression.ffmpeg", encode):
+                with self.assertRaises(RuntimeError):
+                    transcode(self.source, work / "output", True, lambda *a: None, lambda: None)
+            self.assertEqual([start for start, _ in calls], [50, 50, 140, 230, None])
+            self.assertFalse(calls[0][1])
+            self.assertTrue(all(compat for _, compat in calls[1:]))
 
     def test_ffmpeg_invalid_input_is_a_file_failure_not_a_system_pause(self):
         from compression import ffmpeg
@@ -398,10 +478,13 @@ class CompressionTests(unittest.TestCase):
 
     def test_batch_projects_sample_ratio_to_whole_file(self):
         def packets(path, args, consume, warnings, check):
+            if "frame=width,height" in args:
+                consume("720,406")
+                return
             start = args[args.index("-read_intervals") + 1].split("%")[0]
             consume(f"{start},10000")
 
-        def encode(source, partial, duration, progress, check, start=None):
+        def encode(source, partial, duration, progress, check, start=None, **kwargs):
             if start is None:
                 raise RuntimeError("开始整片编码")
             partial.write_bytes(b"x" * encoded)
@@ -423,7 +506,7 @@ class CompressionTests(unittest.TestCase):
         self.assertFalse(list(self.data.rglob("*.mp4")))
 
     def test_single_requires_both_savings_even_when_replacing(self):
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             self.assertFalse(sample)
             with partial.open("wb") as f:
                 f.truncate(size - saved)
@@ -461,7 +544,7 @@ class CompressionTests(unittest.TestCase):
         old_copy.parent.mkdir(parents=True)
         old_copy.write_bytes(b"stale")
 
-        def encode(source, partial, sample, progress, check):
+        def encode(source, partial, sample, progress, check, repair=False):
             self.assertEqual(partial.parent.parent, source.parent)
             self.assertEqual(source.read_bytes(), b"original" * 100)
             partial.write_bytes(b"verified")
@@ -501,7 +584,7 @@ class CompressionTests(unittest.TestCase):
             with self.subTest(problem=problem):
                 original = self.source.read_bytes()
 
-                def encode(source, partial, sample, progress, check):
+                def encode(source, partial, sample, progress, check, repair=False):
                     partial.write_bytes(original if problem == "small" else b"temp")
                     if problem == "decode":
                         raise RuntimeError("解码失败")
@@ -525,6 +608,47 @@ class CompressionTests(unittest.TestCase):
 
     @unittest.skipUnless(os.environ.get("FILM_MEDIA_TEST"), "需要本机 FFmpeg")
     @patch("compression.MIN_SAVED_BYTES", 10)
+    def test_real_resolution_change_uses_compatibility_mode(self):
+        ff = TOOLS / "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe"
+        stream = self.base / "mixed.h264"
+        with stream.open("wb") as out:
+            for dims in ["640x360", "320x240"]:
+                subprocess.run([str(ff), "-v", "error", "-f", "lavfi", "-i",
+                                f"testsrc2=size={dims}:rate=24:duration=4", "-c:v", "libx264",
+                                "-bf", "0", "-crf", "10", "-f", "h264", "pipe:1"], stdout=out, check=True)
+        subprocess.run([str(ff), "-v", "error", "-y", "-r", "24", "-i", str(stream),
+                        "-f", "lavfi", "-i", "sine=duration=8", "-c:v", "copy", "-c:a", "aac",
+                        str(self.source)], check=True)
+        self.lib.catalog.rescan(self.rid)
+        import compression
+        with patch("compression.ffmpeg", wraps=compression.ffmpeg) as encode:
+            self.call("start", files=[1])
+            row = self.wait()["items"][0]
+        self.assertEqual(row["state"], "ok", row["reason"])
+        self.assertEqual(encode.call_args_list[0].kwargs["compat"]["width"], 640)
+
+    @unittest.skipUnless(os.environ.get("FILM_MEDIA_TEST"), "需要本机 FFmpeg")
+    @patch("compression.MIN_SAVED_BYTES", 10)
+    def test_real_duplicate_video_timestamp_requires_review(self):
+        ff = TOOLS / "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe"
+        clean = self.base / "clean.mp4"
+        subprocess.run([str(ff), "-v", "error", "-f", "lavfi", "-i",
+                        "testsrc2=size=320x180:rate=24:duration=6", "-f", "lavfi", "-i", "sine=duration=6",
+                        "-c:v", "libx264", "-bf", "0", "-crf", "10", "-video_track_timescale", "12288",
+                        "-c:a", "aac", str(clean)], check=True)
+        subprocess.run([str(ff), "-v", "error", "-y", "-i", str(clean), "-c", "copy",
+                        "-bsf:v", "setts=pts='if(eq(N,50),PTS+512,PTS)'", str(self.source)], check=True)
+        original = self.source.read_bytes()
+        self.lib.catalog.rescan(self.rid)
+        self.call("start", files=[1], replace=True)
+        row = self.wait()["items"][0]
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertEqual(row["state"], "review", row)
+        self.assertFalse(row["replaced"])
+        self.assertTrue(Path(self.lib.compression.copy_path(1)).is_file())
+
+    @unittest.skipUnless(os.environ.get("FILM_MEDIA_TEST"), "需要本机 FFmpeg")
+    @patch("compression.MIN_SAVED_BYTES", 10)
     def test_replace_only_successful_real_encode(self):
         ff = TOOLS / "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe"
         subprocess.run([str(ff), "-v", "error", "-y", "-f", "lavfi", "-i",
@@ -535,8 +659,11 @@ class CompressionTests(unittest.TestCase):
         bad = self.root / "broken.mp4"
         bad.write_bytes(b"preserve me")
         self.lib.catalog.rescan(self.rid)
-        self.call("start", files=[1, 2], replace=True)
-        data = self.wait()
+        import compression
+        with patch("compression.ffmpeg", wraps=compression.ffmpeg) as encode:
+            self.call("start", files=[1, 2], replace=True)
+            data = self.wait()
+        self.assertIsNone(encode.call_args_list[0].kwargs["compat"])
         self.assertCountEqual([r["state"] for r in data["items"]], ["ok", "failed"], data)
         self.assertLessEqual(self.source.stat().st_size, initial * .85)
         self.assertIn(b"hvc1", self.source.read_bytes())
