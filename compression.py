@@ -3,8 +3,10 @@
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime
 import json
+import math
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tempfile
@@ -13,14 +15,14 @@ import time
 
 from catalog import inside
 from duplicates import TOOLS
-from health import Pause, in_window, probe, volume
+from health import Pause, fields, in_window, probe, volume
 
 
 class Skip(Exception):
     pass
 
 
-class RetryTiming(Exception):
+class RetryTiming(RuntimeError):
     pass
 
 
@@ -39,38 +41,159 @@ def metadata(path, check):
     return json.loads("".join(lines))
 
 
-def ffmpeg(source, dest, duration, progress, check, start=None, *, compat=None, repair=False):
+def decode_issue(detail):
+    if "h264 @" in detail:
+        return "H.264 视频"
+    if "aac @" in detail:
+        return "AAC 音频"
+    return ""
+
+
+def recovery_group(reason):
+    if reason.startswith("专项处理失败"):
+        return "manual"
+    if "aac @" in reason:
+        return "aac"
+    if "h264 @" in reason:
+        return "h264"
+    if reason.startswith("副本校验不符"):
+        detail = reason.partition(" · ")[2]
+        frames = re.fullmatch(r"视频帧数 (\d+) → (\d+)", detail)
+        if frames and int(frames[1]) - int(frames[2]) == 1:
+            return "tail"
+        duration = re.fullmatch(r"视频时长 (\d+\.\d+) → (\d+\.\d+)", detail)
+        if duration and 0 < float(duration[1]) - float(duration[2]) <= .1:
+            return "end"
+    if reason.startswith("成品时间戳读取异常") and "edit list:" in reason and "Missing key frame" in reason:
+        return "edit"
+    offset = re.match(r"视频时间戳最大偏差 (\d+\.\d+) ms", reason)
+    if (offset and float(offset[1]) <= 500) or ("vost#0:0" in reason and "Non-monotonic DTS" in reason):
+        return "join"
+    return "manual"
+
+
+def damage_note(logs, *, pilot=False):
+    limit = 16 if pilot else 3
+    span = .5 if pilot else 5
+    regions = []
+    for t, message in logs:
+        if "h264 @" not in message or not any(s in message.lower() for s in (
+                "corrupt decoded frame", "error while decoding mb", "unavailable for requested intra",
+                "reference picture missing", "missing reference picture", "mmco:", "cabac",
+                "concealing ", "decode_slice_header error", "out of range intra")):
+            raise RuntimeError("存在容错范围外的错误 · " + message[:200])
+        if not regions or t - regions[-1][1] > 2:
+            regions.append([t, t])
+        else:
+            regions[-1][1] = t
+    if len(logs) > 100:
+        raise RuntimeError("视频解码告警超过 100 条，请人工复核")
+    if len(regions) > limit:
+        raise RuntimeError(f"视频告警共 {len(regions)} 处，超过 {limit} 处，请人工复核")
+    for a, b in regions:
+        if b-a > span:
+            raise RuntimeError(f"视频 {a:.2f} 秒处告警跨度 {b-a:.2f} 秒，超过 {span} 秒")
+    if not regions:
+        return "本次整片解码未报告坏帧。"
+
+    def stamp(t):
+        minutes, ms = divmod(round(t*1000), 60000)
+        return f"{minutes//60:02}:{minutes%60:02}:{ms/1000:06.3f}"
+
+    times = "、".join(stamp(a) + ("–" + stamp(b) if b > a else "") for a, b in regions)
+    return f"H.264 容错解码，{len(regions)} 处告警，约 {times} 附近可能花屏，请检查前后画面。"
+
+
+class DamageScan:
+    """Associate decoder warnings with the next displayed frame before timestamp repair."""
+    def __init__(self, expected, pilot=False):
+        self.expected = expected
+        self.pilot = pilot
+        self.frames = 0
+        self.last = None
+        self.problem = ""
+        self.pending = []
+        self.logs = []
+
+    def read(self, raw):
+        if b"Parsed_showinfo_" in raw and b"pts_time:" in raw:
+            try:
+                t = float(raw.split(b"pts_time:", 1)[1].split()[0])
+            except (ValueError, IndexError):
+                t = math.nan
+            if not math.isfinite(t):
+                self.problem = "容错解码画面时间无效"
+                return
+            if self.pilot and self.last is not None and t <= self.last:
+                self.problem = f"原片在 {t:.3f} 秒处显示时间重复或倒退，需单独核对时间轴"
+            self.frames += 1
+            self.last = t
+            if self.pending:
+                self.logs.extend((t, line) for line in self.pending)
+                self.pending.clear()
+        elif re.search(rb"\[(warning|error|fatal|panic)\]", raw) or (b"h264 @" in raw and b"concealing " in raw):
+            if len(self.logs) + len(self.pending) <= 100:
+                self.pending.append(raw.decode("utf-8", "replace").strip()[:300])
+
+    def finish(self):
+        if self.problem:
+            raise RuntimeError(self.problem)
+        if not self.frames or self.frames != self.expected:
+            raise RuntimeError(f"容错解码帧数不符，原片 {self.expected}，实际 {self.frames}")
+        self.logs.extend((self.last, line) for line in self.pending)
+        self.pending.clear()
+        return damage_note(sorted(self.logs), pilot=self.pilot)
+
+    def combined_note(self, encoded):
+        # Both passes already checked every message. FFmpeg addresses vary between processes.
+        positions = dict(self.logs + encoded.logs)
+        return damage_note(sorted(positions.items()), pilot=self.pilot)
+
+
+def ffmpeg(source, dest, duration, progress, check, start=None, *, compat=None, repair=False, sequential=False,
+           damage=None, packet_filter=None):
     bundled = TOOLS / "ffmpeg-9.1-essentials_build/bin/ffmpeg.exe"
     exe = str(bundled) if bundled.is_file() else shutil.which("ffmpeg")
     if not exe:
         raise Pause("找不到 FFmpeg，请检查工具目录。")
-    args = [exe, "-nostdin", "-n", "-v", "error", "-xerror", "-err_detect", "explode",
+    detection = (["-hide_banner", "-v", "repeat+level+info", "-err_detect:a", "explode"] if damage is not None
+                 else ["-v", "error", "-xerror", "-err_detect", "explode"])
+    args = [exe, "-nostdin", "-n", *detection,
             "-nostats", "-progress", "pipe:1", "-protocol_whitelist", "file", "-f", "mov"]
     preroll = min(start, 10) if start is not None and compat else 0
-    if start is not None:
+    if sequential:
+        preroll = start
+    elif start is not None:
         args += ["-ss", str(start - preroll)]
     if dest and not compat:
         args += ["-hwaccel", "cuda", "-hwaccel_output_format", "cuda"]
     else:
-        args += ["-threads:v", "2"]
+        args += ["-threads:v", "1" if damage is not None else "2"]
     args += ["-i", str(source), "-map", "0:v:0", "-map", "0:a"]
     if start is not None:
         args += ["-ss", str(preroll), "-t", str(duration), "-map_chapters", "-1"]
     filters = []
+    if damage is not None:
+        filters.append("showinfo=checksum=0")
+        args += ["-filter_threads", "1"]
     if repair:
         # Keep the original cadence except where decoded timestamps stall or go backwards.
         filters.append("setpts='if(isnan(PREV_OUTPTS),PTS,max(PTS,PREV_OUTPTS+1))'")
     if compat:
         w, h = compat["width"], compat["height"]
         sar = compat.get("sample_aspect_ratio", "1:1").replace(":", "/")
+        # Keep the full 16-bit SAR range. The setsar default rounds 406:405 to 1:1.
         filters += [f"scale={w}:{h}:force_original_aspect_ratio=decrease:force_divisible_by=2",
-                    f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2", f"setsar={sar}"]
-        args += ["-filter_threads", "2"]
+                    f"pad={w}:{h}:(ow-iw)/2:(oh-ih)/2", f"setsar={sar}:max=65535"]
+        if damage is None:
+            args += ["-filter_threads", "2"]
     if filters:
         args += ["-vf", ",".join(filters)]
     if dest:
         if repair:
             args += ["-bf", "0"]
+        if packet_filter:
+            args += ["-force_key_frames:v", "expr:eq(n,0)", "-forced-idr", "1", "-bsf:v", packet_filter]
         args += [*ENCODE, "-f", "mp4", str(dest)]
     else:
         # Avoid rounding variable-rate frames to the nominal fps during validation.
@@ -83,26 +206,35 @@ def ffmpeg(source, dest, duration, progress, check, start=None, *, compat=None, 
     with tempfile.TemporaryFile() as errors:
         try:
             proc = subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-                                    stderr=errors, creationflags=flags)
+                                    stderr=errors if damage is None else subprocess.PIPE, creationflags=flags)
         except OSError as error:
             raise Pause("无法启动 FFmpeg，请检查工具目录。") from error
         hashes = []
         last = time.monotonic()
+        position = None
 
         def read():
-            nonlocal last
+            nonlocal last, position
             for raw in proc.stdout:
                 last = time.monotonic()
                 if raw.startswith(b"out_time_us="):
                     value = raw.split(b"=")[1].strip()
                     if value.isdigit():
-                        progress(min(100, int(value) / 10000 / duration))
+                        position = int(value) / 1_000_000
+                        progress(min(100, position * 100 / duration))
                 elif raw.startswith(b"SHA256="):
                     hashes.append(raw.strip())
 
+        def read_frames():
+            for raw in proc.stderr:
+                damage.read(raw)
+
         with proc:
-            reader = threading.Thread(target=read, daemon=True)
-            reader.start()
+            readers = [threading.Thread(target=read, daemon=True)]
+            if damage is not None:
+                readers.append(threading.Thread(target=read_frames, daemon=True))
+            for reader in readers:
+                reader.start()
             try:
                 while proc.poll() is None:
                     check()
@@ -115,17 +247,27 @@ def ffmpeg(source, dest, duration, progress, check, start=None, *, compat=None, 
             finally:
                 if proc.poll() is None:
                     proc.kill()
-                reader.join()
+                for reader in readers:
+                    reader.join()
         check()
         # Windows exposes FFmpeg's -EINVAL as 0xffffffea, not an NT crash.
         if proc.returncode & 0xf0000000 == 0xc0000000:
             raise Pause(f"FFmpeg 运行异常，系统代码 {proc.returncode}。")
+        if damage is not None:
+            damage.finish()
         if proc.returncode or errors.tell():
             errors.seek(0)
             detail = errors.read(300).decode("utf-8", "replace").strip()
             if dest and not repair and "Non-monotonic DTS" in detail and "vost#0:0" in detail:
                 raise RetryTiming(detail)
-            raise RuntimeError(("转码失败" if dest else "严格解码失败") + " · " + detail)
+            stage = "整片转码" if dest else "严格解码"
+            if start is not None:
+                stage = f"试压 {start}–{start+duration} 秒"
+            track = decode_issue(detail)
+            if track:
+                stage += f" · {track}解码"
+            where = f"，已处理约 {position:.1f} 秒" if position is not None else ""
+            raise RuntimeError(f"{stage}失败{where} · {detail}")
         return hashes
 
 
@@ -161,24 +303,95 @@ def sample_savings(source, folder, duration, progress, check, encode):
     check_savings(original, encoded, source.stat().st_size)
 
 
-def verify_timing(source, partial, check, repair=False):
-    def timestamps(path):
+def visible_timeline(path, video, check, tail=False, update=None):
+    packets, frames, discarded, warnings = [], [], [], []
+    duration = 0
+    count = int(video["nb_frames"])
+
+    def read(line):
+        nonlocal duration
+        data = fields(line)
+        if line.startswith("packet|"):
+            if "D" in data["flags"]:
+                discarded.append(len(packets) + len(discarded))
+            else:
+                packets.append(int(data["pts"]))
+        elif line.startswith("frame|"):
+            frames.append(int(data["pts"]))
+            duration = data.get("duration")
+            if update and len(frames) % 250 == 0:
+                update(min(99, len(frames)*100/count))
+
+    probe(path, ["-select_streams", "v:0", "-err_detect", "explode", "-show_entries",
+                 "packet=pts,flags:frame=pts,duration", "-of", "compact"], read, warnings, check)
+    if warnings:
+        raise RuntimeError("可见帧读取异常 · " + warnings[0])
+    if (len(discarded) != int(tail) or any(i < count-2 for i in discarded)
+            or len(packets) + len(discarded) != count):
+        raise RuntimeError("未能确认仅有预期的片尾丢弃包")
+    if not frames or sorted(frames) != sorted(packets):
+        raise RuntimeError("实际解码画面与可见视频包的数量或显示时间不一致")
+    if not duration or duration == "N/A" or int(duration) <= 0:
+        raise RuntimeError("无法核对最后一帧的显示时长")
+    if update:
+        update(100)
+    return frames, int(duration)
+
+
+def timeline_filter(video, frames, duration, recovery):
+    # With B frames disabled the packet number survives filter resets on resolution changes.
+    num, scale = map(int, video["time_base"].split("/"))
+    if num != 1:
+        raise RuntimeError("不支持该视频时间单位")
+    anchors = set()
+    for i in range(1, len(frames)):
+        gap = frames[i] - frames[i-1]
+        if gap < -scale/10:
+            raise RuntimeError(f"原片画面在 {frames[i]/scale:.3f} 秒处倒退超过 100 毫秒")
+        if gap > scale/10 or gap < 0:
+            anchors.update(range(max(0, i-2), min(len(frames), i+2)))
+    if len(anchors) > 64:
+        raise RuntimeError("时间轴接缝过多，请人工核对")
+    pts = "PTS"
+    for i in sorted(anchors):
+        pts = f"if(eq(N,{i}),{frames[i]},{pts})"
+    if recovery == "end":
+        remaining = int(video["start_pts"]) + int(video["duration_ts"]) - frames[-1]
+        if remaining <= 0 or abs(remaining-duration) > scale/10:
+            raise RuntimeError("末帧结束位置与视频轨终点偏差超过 100 毫秒或无效")
+        duration = remaining
+    return (f"setts=ts='if(eq(N,0),{frames[0]},max(PREV_OUTPTS+1,{pts}))'"
+            f":duration='if(eq(N,{len(frames)-1}),{duration},DURATION)'")
+
+
+def verify_timing(source, partial, check, repair=False, *, tail=False):
+    def timestamps(path, label):
         times = ([], [])
         warnings = []
 
         def packet(line):
             fields = line.strip().split(",")
             if fields[0] in ("0", "1"):
-                times[int(fields[0])].append(float(fields[1]))
+                index = int(fields[0])
+                if tail and path == source and index == 0 and len(fields) > 2 and "D" in fields[2]:
+                    return
+                try:
+                    times[index].append(float(fields[1]))
+                except (IndexError, ValueError) as error:
+                    name = ("视频", "音频")[index]
+                    raise RuntimeError(f"{label}{name}第 {len(times[index])+1} 包时间戳无效") from error
 
-        probe(path, ["-show_entries", "packet=stream_index,pts_time", "-of", "csv=p=0"],
+        entries = "packet=stream_index,pts_time" + (",flags" if tail else "")
+        probe(path, ["-show_entries", entries, "-of", "csv=p=0"],
               packet, warnings, check)
-        if warnings or not all(times):
-            raise RuntimeError("音视频时间戳读取异常")
+        if warnings:
+            raise RuntimeError(f"{label}时间戳读取异常 · {warnings[0]}")
+        if not all(times):
+            raise RuntimeError(f"{label}时间戳缺失，视频 {len(times[0])} 包，音频 {len(times[1])} 包")
         times[0].sort()  # B frames can have a different decode order.
         return times
 
-    before, after = timestamps(source), timestamps(partial)
+    before, after = timestamps(source, "原片"), timestamps(partial, "成品")
     for name, old, new in (("音频", before[1], after[1]), ("视频", before[0], after[0])):
         if len(old) != len(new):
             raise RuntimeError(f"{name}时间戳数量不一致，原片 {len(old)}，副本 {len(new)}")
@@ -186,16 +399,49 @@ def verify_timing(source, partial, check, repair=False):
             raise RuntimeError("修复后视频时间戳仍有重复，已保留原片")
         if old != new:
             offsets = [round((y-x)*1_000_000) for x, y in zip(old, new)]
-            delta = max(map(abs, offsets))
+            peak = max(range(len(offsets)), key=lambda i: abs(offsets[i]))
+            delta = abs(offsets[peak])
             kind = "整体偏移" if min(offsets) == max(offsets) else "偏差随时间变化"
-            note = f"{name}时间戳最大偏差 {delta/1000:.3f} ms，{kind}"
-            if not repair or name == "音频" or delta > 100_000:
+            note = f"{name}时间戳最大偏差 {delta/1000:.3f} ms，原片 {old[peak]:.3f} 秒处，{kind}"
+            # Audio and packet counts have already matched. A retry can only produce a review copy.
+            if name == "视频" and not repair:
+                raise RetryTiming(note)
+            if name == "音频" or delta > 100_000:
                 raise RuntimeError(note + "，已保留原片")
             return note
     return "逐包音视频时间戳一致"
 
 
-def transcode(source, partial, sample, progress, check, repair=False):
+def verify_metadata(info, result):
+    video, audio = info["streams"]
+    v, a = result["streams"]
+    differences = []
+
+    def compare(label, expected, actual, tolerance=None):
+        if tolerance is None:
+            mismatch = expected != actual
+        else:
+            mismatch = abs(float(expected) - float(actual)) > tolerance
+        if mismatch:
+            differences.append(f"{label} {expected} → {actual}")
+
+    compare("视频编码", "hevc", v["codec_name"])
+    compare("视频标签", "hvc1", v.get("codec_tag_string"))
+    compare("像素宽高比", video.get("sample_aspect_ratio", "1:1"), v.get("sample_aspect_ratio", "1:1"))
+    for key, label in (("width", "宽度"), ("height", "高度"), ("nb_frames", "视频帧数"), ("pix_fmt", "像素格式")):
+        compare(label, video.get(key), v.get(key))
+    for key, label in (("codec_name", "音频编码"), ("sample_rate", "采样率"), ("channels", "声道数"), ("nb_frames", "音频帧数")):
+        compare(label, audio.get(key), a.get(key))
+    compare("章节数", len(info["chapters"]), len(result["chapters"]))
+    compare("总时长", info["format"]["duration"], result["format"]["duration"], .1)
+    for name, before, after in (("视频", video, v), ("音频", audio, a)):
+        compare(name + "起始时间", before["start_time"], after["start_time"], .05)
+        compare(name + "时长", before["duration"], after["duration"], .05)
+    if differences:
+        raise RuntimeError("副本校验不符（预期 → 实际，时间单位为秒） · " + "，".join(differences))
+
+
+def transcode(source, partial, sample, progress, check, repair=False, precheck=False, recovery=""):
     info = metadata(source, check)
     streams = info["streams"]
     if ([s["codec_type"] for s in streams] != ["video", "audio"]
@@ -210,7 +456,35 @@ def transcode(source, partial, sample, progress, check, repair=False):
         raise Skip("帧数或音画时长需复核")
     if sample and duration < 300:
         raise Skip("批量压缩跳过时长不足 5 分钟的原片")
-    compat = video if repair else None
+
+    def strict_decode(path, label):
+        progress("校验" + label, 0)
+        try:
+            return ffmpeg(path, None, duration, lambda n: progress("校验" + label, n), check,
+                          repair=repair and path == source)
+        except RuntimeError as error:
+            raise RuntimeError(f"{label}{error}") from error
+
+    packet_filter = None
+    note = ""
+    original = None
+    tolerant = recovery in ("h264", "pilot")
+    if tolerant:
+        progress("整片排查坏帧", 0)
+        scan = DamageScan(int(video["nb_frames"]), pilot=recovery == "pilot")
+        original = ffmpeg(source, None, duration, lambda n: progress("整片排查坏帧", n), check,
+                          damage=scan, repair=True)
+    elif recovery:
+        progress("核对可见帧和接缝", 0)
+        frames, last = visible_timeline(source, video, check, tail=recovery == "tail",
+                                        update=lambda n: progress("核对可见帧和接缝", n))
+        packet_filter = timeline_filter(video, frames, last, recovery)
+        original = strict_decode(source, "原片")
+        note = {"tail": "已核实片尾 1 个不显示的视频包。", "edit": "已重建起始关键帧并检查编辑列表。",
+                "end": "已按视频轨终点核对末帧时长。", "join": "已检查画面接缝。"}[recovery]
+    elif precheck:
+        original = strict_decode(source, "原片")
+    compat = video if repair or precheck else None
     if not compat:
         progress("检查画面尺寸", 0)
         sizes = set()
@@ -233,43 +507,59 @@ def transcode(source, partial, sample, progress, check, repair=False):
         try:
             return ffmpeg(source, dest, length, update, check, start, compat=compat, repair=repair)
         except RuntimeError as error:
-            if compat or not any(msg in str(error) for msg in ("Hardware frames are smaller", "[h264 @")):
+            # A clean full decode but a failed seek can indicate missing reference frames at the cut.
+            h264 = "h264 @" in str(error)
+            sequential = precheck and start is not None and h264
+            if not sequential and (compat or not (h264 or "Hardware frames are smaller" in str(error))):
                 raise
             compat = video
-            progress("兼容重试", 0)
+            progress("从头解码试压" if sequential else "兼容重试", 0)
             check()
             dest.unlink(missing_ok=True)
-            return ffmpeg(source, dest, length, update, check, start, compat=compat)
+            return ffmpeg(source, dest, length, update, check, start, compat=compat, repair=repair,
+                          sequential=sequential)
 
     if sample:
         sample_savings(source, partial.parent, duration, progress, check, encode)
 
     def update(n):
-        progress("修复时间戳" if repair else "兼容压缩" if compat else "压缩", n)
+        stage = "修复时间戳" if repair else "兼容压缩" if compat else "压缩"
+        progress("容错压缩" if tolerant else stage, n)
 
     update(0)
-    hashes = encode(partial, duration, update)
+    if recovery:
+        encoded = DamageScan(scan.expected, scan.pilot) if tolerant else None
+        hashes = ffmpeg(source, partial, duration, update, check, compat=video, repair=True,
+                        damage=encoded, packet_filter=packet_filter)
+        if tolerant:
+            note = scan.combined_note(encoded)
+    else:
+        hashes = encode(partial, duration, update)
     progress("校验", 0)
     result = metadata(partial, check)
-    v, a = result["streams"]
-    if (v["codec_name"] != "hevc" or v.get("codec_tag_string") != "hvc1"
-            or any(v.get(k) != video.get(k) for k in ("width", "height", "nb_frames", "pix_fmt"))
-            or v.get("sample_aspect_ratio", "1:1") != video.get("sample_aspect_ratio", "1:1")
-            or any(a.get(k) != audio.get(k) for k in ("codec_name", "sample_rate", "channels", "nb_frames"))
-            or len(info["chapters"]) != len(result["chapters"])
-            or abs(float(result["format"]["duration"]) - duration) > .1
-            or any(abs(float(before[k]) - float(after[k])) > .05
-                   for before, after in ((video, v), (audio, a)) for k in ("start_time", "duration"))):
-        raise RuntimeError("副本的帧数、尺寸、音轨、章节或时间信息不符")
+    if recovery == "tail":
+        info = dict(info, streams=[dict(video, nb_frames=str(len(frames))), audio])
+    verify_metadata(info, result)
     # NVDEC can accept damaged frames that the strict software decoder rejects.
-    original = ffmpeg(source, None, duration, lambda n: progress("校验原片", n), check, repair=repair)
+    if original is None:
+        original = strict_decode(source, "原片")
     if original != hashes:
         raise RuntimeError("原片音频数据校验失败")
-    verified = ffmpeg(partial, None, duration, lambda n: progress("校验成品", n), check)
+    verified = strict_decode(partial, "成品")
     if len(hashes) != 1 or hashes != verified:
         raise RuntimeError("副本音频数据与原片不一致")
+    if packet_filter:
+        progress("核对副本可见帧", 0)
+        output = result["streams"][0]
+        shown, final = visible_timeline(partial, output, check, update=lambda n: progress("核对副本可见帧", n))
+        if output["time_base"] != video["time_base"] or len(shown) != len(frames):
+            raise RuntimeError("副本可见帧数或时间单位不符")
+        scale = int(video["time_base"].split("/")[1])
+        if (any(abs(x-y) > scale/10 for x, y in zip(frames, shown))
+                or abs((frames[-1]+last) - (shown[-1]+final)) > scale/10):
+            raise RuntimeError("可见画面或末帧终点偏差超过 100 毫秒")
     progress("核对时间戳", 0)
-    return verify_timing(source, partial, check, repair)
+    return note + verify_timing(source, partial, check, repair, tail=recovery == "tail")
 
 
 class CompressionQueue:
@@ -295,24 +585,54 @@ class CompressionQueue:
             for table, column in (("compression_queue", "replace_original"), ("compression_reports", "replaced")):
                 if column not in {r["name"] for r in db.execute(f"PRAGMA table_info({table})")}:
                     db.execute(f"ALTER TABLE {table} ADD COLUMN {column} INTEGER NOT NULL DEFAULT 0")
+            if "recovery" not in {r["name"] for r in db.execute("PRAGMA table_info(compression_queue)")}:
+                db.execute("ALTER TABLE compression_queue ADD COLUMN recovery TEXT NOT NULL DEFAULT ''")
+
+    def pilot_files(self):
+        # The local diagnostic selection is tied to one file version and one failed attempt.
+        try:
+            data = json.loads((self.folder.parent / "h264-pilot.json").read_text(encoding="utf-8"))
+            return data if isinstance(data, dict) else {}
+        except (OSError, ValueError):
+            return {}
+
+    @staticmethod
+    def group(row, pilot):
+        reason = row["reason"] or ""
+        group = recovery_group(reason)
+        prior_limit = (reason.startswith("专项处理失败 · 视频异常过多或范围过大")
+                       and "h264 @" in reason and "aac @" not in reason)
+        if (group == "h264" or prior_limit) and pilot.get(str(row["id"])) == [
+                row["size"], row["modified"], row["finished"]]:
+            return "pilot"
+        return group
 
     def status(self):
         running = bool(self.worker and self.worker.is_alive())
         with self.catalog.connect() as db:
-            pending, night, replace = db.execute(
-                "SELECT count(*),max(night),max(replace_original) FROM compression_queue").fetchone()
+            pending, night, replace, recovery = db.execute(
+                "SELECT count(*),max(night),max(replace_original),max(recovery) FROM compression_queue").fetchone()
             total = db.execute("SELECT value FROM preferences WHERE name='compression_total'").fetchone()
-            items = [dict(r) for r in db.execute("""SELECT f.id,f.name,c.* FROM compression_reports c
-                JOIN files f ON f.id=c.file ORDER BY c.finished DESC,c.file DESC""")]
+            new_counts = dict(db.execute("""SELECT f.root_id, count(*) FROM files f
+                JOIN media m ON m.file=f.id LEFT JOIN compression_reports c ON c.file=f.id
+                WHERE c.file IS NULL GROUP BY f.root_id"""))
+            items = [dict(r) for r in db.execute("""SELECT f.id,f.name,f.root_id,c.*,m.modified,m.size AS indexed_size
+                FROM compression_reports c JOIN files f ON f.id=c.file LEFT JOIN media m ON m.file=f.id
+                ORDER BY c.finished DESC,c.file DESC""")]
+        pilot = self.pilot_files()
+        for item in items:
+            if item["state"] == "failed":
+                item["group"] = self.group(item, pilot) if item["size"] == item["indexed_size"] else "manual"
+            del item["modified"], item["indexed_size"]
         saved = sum(r["size"] - r["output"] for r in items if r["state"] == "ok")
         with self.activity:
             active = [dict(job) for job in self.active.values()]
         return dict(running=running, pending=pending, night=bool(night), replace=bool(replace), message=self.message,
-                    pause_after=running and self.pause_after.is_set(),
+                    pause_after=running and self.pause_after.is_set(), recovery=bool(recovery),
                     total=max(pending, total[0] if total and pending else 0),
                     active=active, current=active[0]["name"] if active else "",
                     progress=active[0]["progress"] if active else 0, folder=str(self.folder),
-                    items=items, saved=saved, review_folder=str(self.folder / "review"))
+                    items=items, new_counts=new_counts, saved=saved, review_folder=str(self.folder / "review"))
 
     def copy_path(self, file):
         with self.catalog.connect() as db:
@@ -385,28 +705,52 @@ class CompressionQueue:
         if not replace:
             self.check_folder()
         sample = "root" in data
+        recovery = data.get("recovery", "")
+        new_only = data.get("new_only", sample and not recovery)
+        if type(new_only) is not bool or (new_only and (not sample or recovery)):
+            raise ValueError("请选择有效的压缩处理范围。")
+        if recovery != "" and (not sample or replace or recovery not in ("container", "join", "h264", "top10", "pilot")):
+            raise ValueError("专项处理仅支持按目录另存待复核副本。")
         with self.catalog.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if db.execute("SELECT 1 FROM compression_queue").fetchone():
                 raise ValueError("请先继续或取消已有队列。")
             if sample:
                 clause, args = "f.root_id=?", [int(data["root"])]
+                if new_only:
+                    clause += " AND c.file IS NULL"
+                elif recovery:
+                    clause += " AND c.state='failed'"
             else:
                 args = data["files"]
                 if not isinstance(args, list) or not args or any(type(i) is not int for i in args):
                     raise ValueError("请选择已收录的视频。")
                 clause = "f.id IN (" + ",".join("?" for _ in args) + ")"
-            rows = db.execute(f"""SELECT f.id,r.path,m.size,m.modified FROM files f
-                    JOIN roots r ON r.id=f.root_id JOIN media m ON m.file=f.id WHERE {clause}""", args).fetchall()
+            rows = db.execute(f"""SELECT f.id,r.path,m.size,m.modified,c.reason,c.finished,c.size AS failed_size FROM files f
+                    JOIN roots r ON r.id=f.root_id JOIN media m ON m.file=f.id
+                    LEFT JOIN compression_reports c ON c.file=f.id WHERE {clause}""", args).fetchall()
+            if new_only and not rows:
+                raise ValueError("该目录没有新增视频。添加文件后请先重新扫描。")
+            groups = {}
+            if recovery:
+                allowed = {"container": ("tail", "edit", "end"), "join": ("join",),
+                           "h264": ("h264",), "top10": ("h264",), "pilot": ("pilot",)}[recovery]
+                pilot = self.pilot_files()
+                groups = {r["id"]: self.group(r, pilot) for r in rows if r["failed_size"] == r["size"]}
+                rows = [r for r in rows if groups.get(r["id"]) in allowed]
+                if not rows:
+                    raise ValueError("该目录没有符合条件的失败记录。")
+                if recovery == "top10":
+                    rows = sorted(rows, key=lambda r: (-r["size"], r["id"]))[:10]
             if not rows or (not sample and len(rows) != len(args)):
                 raise ValueError("没有找到所选视频，请先重新扫描。")
             devices = {p: volume(Path(p)) for p in {r["path"] for r in rows}}
             if None in devices.values():
                 raise ValueError("请先连接原磁盘。")
             db.execute("INSERT OR REPLACE INTO preferences VALUES('compression_total',?)", (len(rows),))
-            db.executemany("INSERT INTO compression_queue VALUES(?,?,?,?,?,?,?)",
+            db.executemany("INSERT INTO compression_queue VALUES(?,?,?,?,?,?,?,?)",
                            ((r["id"], str(devices[r["path"]]), r["size"], r["modified"],
-                             bool(data.get("night")), sample, replace) for r in rows))
+                             bool(data.get("night")), sample, replace, groups.get(r["id"], "")) for r in rows))
 
     def close(self):
         self.stop.set()
@@ -424,6 +768,8 @@ class CompressionQueue:
 
     def process(self, task, repair=False):
         root = Path(task["root"])
+        recovery = task["recovery"]
+        repair = repair or bool(recovery)
         replace = bool(task["replace_original"]) and not repair
         storage = root if replace else self.folder.parent
 
@@ -483,7 +829,11 @@ class CompressionQueue:
             partial = Path(work) / "partial.tmp"
             published = False
             try:
-                note = transcode(source, partial, task["sample"], progress, check, repair=repair)
+                precheck = task["previous"] == "failed" and bool(decode_issue(task["reason"] or ""))
+                if recovery:
+                    note = transcode(source, partial, False, progress, check, repair=True, recovery=recovery)
+                else:
+                    note = transcode(source, partial, task["sample"], progress, check, repair=repair, precheck=precheck)
                 check()
                 unchanged()
                 output = partial.stat()
@@ -516,6 +866,8 @@ class CompressionQueue:
                         partial.rename(dest)
                     else:
                         os.link(partial, dest)
+                if recovery:
+                    return "review", "专项处理仅另存副本，原片未替换。" + note, size
                 if repair:
                     return "review", "已修复视频时间戳，仅另存副本，原片未替换。" + note, size
                 return "ok", "", size
@@ -546,11 +898,11 @@ class CompressionQueue:
                 # Keep claimed rows in SQLite so an interrupted batch can be resumed.
                 with self.catalog.connect() as db:
                     rows = db.execute("""SELECT q.*,f.root_id,f.name,f.path,r.path AS root,h.state AS health,
-                        c.output AS verified,c.replaced,c.state AS previous
+                        c.output AS verified,c.replaced,c.state AS previous,c.reason
                         FROM compression_queue q JOIN files f ON q.file=f.id JOIN roots r ON r.id=f.root_id
                         LEFT JOIN health_reports h ON h.file=q.file
-                        LEFT JOIN compression_reports c ON c.file=q.file AND c.state IN ('ok','review')
-                        ORDER BY q.file LIMIT ?""", (SLOTS,)).fetchall()
+                        LEFT JOIN compression_reports c ON c.file=q.file
+                        ORDER BY CASE WHEN q.recovery='h264' THEN q.size END DESC,q.file LIMIT ?""", (SLOTS,)).fetchall()
                 task = next((row for row in rows if row["file"] not in self.active), None)
                 if not task or (not task["sample"] and self.active):
                     return
@@ -573,13 +925,16 @@ class CompressionQueue:
                     try:
                         state, reason, size = self.process(task)
                     except RetryTiming:
+                        if task["recovery"]:
+                            raise
                         state, reason, size = self.process(task, repair=True)
                 except Pause:
                     raise
                 except Skip as error:
                     state, reason, size = "skipped", str(error), 0
                 except Exception as error:
-                    state, reason, size = "failed", str(error)[:400], 0
+                    reason = f"专项处理失败 · {error}。上次记录 · {task['reason']}" if task["recovery"] else str(error)
+                    state, reason, size = "failed", reason[:400], 0
                 if not (task["replace_original"] and state == "ok" and size is not None):
                     with self.catalog.connect() as db:
                         self.record(db, task, state, reason, size)
