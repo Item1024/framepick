@@ -161,7 +161,7 @@ def run(server):
     window.events.before_show += attach
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        with tempfile.TemporaryDirectory(prefix="film-shelf-", ignore_cleanup_errors=True) as cache:
+        with tempfile.TemporaryDirectory(prefix="framepick-", ignore_cleanup_errors=True) as cache:
             webview.start(gui="edgechromium", storage_path=cache)
     finally:
         server.shutdown()

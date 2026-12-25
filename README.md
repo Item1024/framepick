@@ -2,17 +2,17 @@
 
 **新会话从这里开始** · [项目交接、当前进度与后续计划](docs/项目交接.md)
 
-帧选（原名映目）在 Windows 上索引你选定的媒体目录，把在线片单与硬盘已有作品放在一起。
+帧选在 Windows 上索引你选定的媒体目录，把在线片单与硬盘已有作品放在一起。
 
 **2026-12-25 · 新版片库已可用**　横版画面墙、左侧多选筛选和沉浸预览已接入桌面版。沿用原有片库、收藏、播放历史和 mpv 续播记录，无需重新扫描。压缩、体检、查重、封面管理和画质对比集中在顶部「视频工具」。
 
-[画面墙设计图](docs/design/library.png) · [沉浸预览设计图](docs/design/preview.png) · [Pencil 可编辑定稿](docs/design/film-shelf-focus.pen) · [新版验收与待办](docs/项目交接.md#新版片库交接)
+[画面墙设计图](docs/design/library.png) · [沉浸预览设计图](docs/design/preview.png) · [Pencil 可编辑定稿](docs/design/framepick-focus.pen) · [新版验收与待办](docs/项目交接.md#新版片库交接)
 
 截至 2026-12-24，本机片库已收录 838 部视频，均有压缩记录，队列已清空。后续添加视频后先重新扫描，再用「仅压缩新增视频」处理。异常原片继续保留，16 份待复核副本可在「批量压缩 → 待复核」中播放。详见[本轮压缩统计](docs/项目交接.md#本轮压缩)。
 
 ## 启动
 
-1. 本机优先双击原有的桌面「映目」快捷方式，启动后窗口标题为「帧选 · Framepick」。旧版命令行窗口如仍在运行，请先关闭。备用脚本 `启动映目.cmd` 可能触发 Windows 安全警告。
+1. 本机双击桌面「帧选」快捷方式，启动后窗口标题为「帧选 · Framepick」。旧版命令行窗口如仍在运行，请先关闭。备用脚本 `启动帧选.cmd` 可能触发 Windows 安全警告。
 2. 片库沿用原来的 `data/library.sqlite3`。需要新增媒体文件夹时点「添加目录」。
 3. 点开本地作品，选择「用 mpv 播放」。普通播放和重复检查里的预览会在当前窗口打开。画质对比保留独立双画面窗口。
 4. 关闭帧选会停止本机服务、体检和压缩。下次打开后可手动继续未完成的队列。
@@ -44,7 +44,7 @@
 桌面版使用 64 位 Python 3.11、WebView2 和 mpv 目录下的 `libmpv-2.dll`。本机使用 TransubPlayer 自带的播放组件，移走该目录后需另备 mpv 和对应动态库。桌面依赖在当前用户目录，换机时可在项目目录用 PowerShell 安装。
 
 ```powershell
-py -3.11 -m pip install --target "$env:LOCALAPPDATA\FilmShelf\runtime-py311" -r requirements-desktop.txt
+py -3.11 -m pip install --target "$env:LOCALAPPDATA\Framepick\runtime-py311" -r requirements-desktop.txt
 ```
 
 未安装桌面依赖时，启动脚本会打开浏览器。也可手动运行 `py -3 -B app.py --browser`，此模式下 mpv 使用独立窗口。两个版本共用本机端口 8728，请一次打开一个版本。
@@ -140,3 +140,9 @@ npm test        # 用本机 Edge 和模拟片库测试上一步生成的界面
 ## 验证
 
 在项目目录运行 `py -3.11 -B -m unittest discover -v`。测试使用临时文件和测试响应。验证压缩时，在 PowerShell 中先设置 `$env:FILM_MEDIA_TEST = '1'`，再运行上述命令以启用合成视频测试。桌面播放另行启用，详见[数据保留与验证](docs/项目交接.md#数据保留与验证)。
+
+## 许可协议
+
+帧选的原创代码、文档和设计采用 [MIT + NO CLAUDE（MITNC-1.0）](LICENSE) 源码可用许可。除协议列明的排除方外，使用者可免费使用、修改、分发和商用。再分发时须保留版权声明、许可声明和第 2 节排除条款。
+
+第三方组件沿用各自的许可。前端构建产物包含的 Vue 和 Lucide 许可见[第三方声明](THIRD_PARTY_NOTICES.txt)。

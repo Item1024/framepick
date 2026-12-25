@@ -31,7 +31,7 @@ def get_json(source, path, token, params):
     request = Request(url, headers={
         "Accept": "application/json",
         "Authorization": "Bearer " + token,
-        "User-Agent": "FilmShelf/0.1",
+        "User-Agent": "Framepick/0.1",
     })
     try:
         with OPENER.open(request, timeout=8) as response:

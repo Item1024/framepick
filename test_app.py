@@ -33,9 +33,13 @@ class ApplicationTests(unittest.TestCase):
     def api(self, route, data=None, **headers):
         req = Request(self.url + "/api/" + route,
                       json.dumps(data or {}).encode(),
-                      {"Content-Type": "application/json", "X-Shelf-Client": "1", **headers})
+                      {"Content-Type": "application/json", "X-Framepick-Client": "1", **headers})
         with urlopen(req, timeout=5) as response:
             return json.load(response)
+
+    def test_framepick_identity(self):
+        with urlopen(self.url + "/api/identity", timeout=5) as response:
+            self.assertEqual(json.load(response), {"app": "framepick"})
 
     def test_compression_panel_and_service_are_available(self):
         with urlopen(self.url, timeout=5) as page:
@@ -144,7 +148,7 @@ class ApplicationTests(unittest.TestCase):
             self.api("cover", {"id": 999, "path": str(movie)})
 
     def test_only_local_application_can_change_index(self):
-        for headers in ({"Origin": "https://example.org"}, {"X-Shelf-Client": ""},
+        for headers in ({"Origin": "https://example.org"}, {"X-Framepick-Client": ""},
                         {"Host": "example.org"}):
             with self.assertRaises(HTTPError) as error:
                 self.api("settings", {"tmdb": "x"}, **headers)

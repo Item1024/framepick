@@ -36,7 +36,7 @@ test("Framepick · 片库、预览、隐私和工具面板", async t => {
   await page.route("**/*",async route=>{
     const request=route.request(), path=new URL(request.url()).pathname;
     if(path.startsWith("/api/")){
-      assert.equal(request.headers()["x-shelf-client"],"1");
+      assert.equal(request.headers()["x-framepick-client"],"1");
       const response=routes[path.slice(5)];
       if(!response){errors.push(path);return route.abort();}
       return route.fulfill({json:response(request.postDataJSON())});

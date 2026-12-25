@@ -1,4 +1,4 @@
-# 映目 CPU 与 RTX 5060 Ti 批量压缩对比方案
+# 帧选 CPU 与 RTX 5060 Ti 批量压缩对比方案
 
 2026-12-21 · 待用户通知后开始。本文记录实验设计，尚无本轮实测结果。
 
@@ -6,7 +6,7 @@
 
 找出在接近现有 CPU 画质和体积的前提下，让剩余队列尽早完成的配置。分别回答 GPU 比 CPU 快多少、几路 GPU 并发最划算、再加一路 CPU 能否缩短总工期。
 
-- 启动前只读检查映目队列。若原任务仍在压缩、试压或校验，暂缓计时并告知用户。由用户控制真实队列，测试不发出暂停、继续、清空或替换请求。
+- 启动前只读检查帧选队列。若原任务仍在压缩、试压或校验，暂缓计时并告知用户。由用户控制真实队列，测试不发出暂停、继续、清空或替换请求。
 - 使用独立进程和临时索引。原片只读，独立输出到项目已忽略的 `data/nvenc-study/` 下的新目录。原片盘不写入，真实片库数据库、队列、已有副本、编码设置和驱动均不修改。不开启联网服务，不上传样片。
 - 只在本机保存样片和明细。对外报告只列匿名编号、技术参数和聚合结果。先核对空间，分组复用测试磁盘空间，仅清理本次生成的临时文件。
 
@@ -55,6 +55,6 @@ CRF 与 CQ 数字无法直接换算。逐段与对应原片对齐，分别算 VM
 
 ## 交付
 
-给出 CPU、GPU 各并发档及混合组的速度表、画质和体积差异、资源占用、失败与跳过统计、剩余工期区间，以及一个推荐方案。先交付测试结论，是否接入映目和切换真实队列另由用户决定。
+给出 CPU、GPU 各并发档及混合组的速度表、画质和体积差异、资源占用、失败与跳过统计、剩余工期区间，以及一个推荐方案。先交付测试结论，是否接入帧选和切换真实队列另由用户决定。
 
 使用现有 FFmpeg 和 NVIDIA 驱动，无需新增付费工具。参考 [NVIDIA 显卡规格](https://www.nvidia.com/en-us/geforce/graphics-cards/50-series/rtx-5060-family/)、[NVENC 并发机制](https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/nvenc-application-note/index.html)、[FFmpeg 硬件编码示例](https://docs.nvidia.com/video-technologies/video-codec-sdk/13.1/ffmpeg-with-nvidia-gpu/)和 [VMAF 低分辨率说明](https://github.com/Netflix/vmaf/blob/master/resource/doc/faq.md)。

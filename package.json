@@ -1,6 +1,7 @@
 {
   "name": "framepick",
   "private": true,
+  "license": "SEE LICENSE IN LICENSE",
   "type": "module",
   "scripts": {
     "build": "vue-tsc --noEmit && vite build",

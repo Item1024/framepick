@@ -27,8 +27,9 @@ from review import play_external, review
 import providers
 
 
+APP_ID = "framepick"
 PROJECT = Path(__file__).resolve().parent
-DESKTOP_RUNTIME = Path(os.environ.get("LOCALAPPDATA", PROJECT)) / "FilmShelf" / "runtime-py311"
+DESKTOP_RUNTIME = Path(os.environ.get("LOCALAPPDATA", PROJECT)) / "Framepick" / "runtime-py311"
 STATIC = PROJECT / "static"
 PORT = 8728
 SOURCES = {"tmdb": "TMDB_READ_TOKEN", "tpdb": "THEPORNDB_TOKEN"}
@@ -259,7 +260,7 @@ class Handler(BaseHTTPRequestHandler):
         if route.startswith(self.server.library.preview):
             return self.preview_video(route.removeprefix(self.server.library.preview))
         if route == "/api/identity":
-            return self.reply(200, {"app": "film-shelf"})
+            return self.reply(200, {"app": APP_ID})
         if route not in ASSETS:
             return self.reply(404, {"error": "未找到页面。"})
         name, mime = ASSETS[route]
@@ -267,7 +268,7 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_POST(self):
         origin = self.headers.get("Origin")
-        if (not self.local_host() or self.headers.get("X-Shelf-Client") != "1" or
+        if (not self.local_host() or self.headers.get("X-Framepick-Client") != "1" or
                 (origin and origin != "http://" + self.headers["Host"])):
             return self.reply(403, {"error": "请在帧选本机页面操作。"})
         route = self.path.removeprefix("/api/")
@@ -332,7 +333,7 @@ def main():
         if args.browser:
             try:
                 with urlopen(url + "/api/identity", timeout=1) as res:
-                    if json.load(res).get("app") == "film-shelf":
+                    if json.load(res).get("app") == APP_ID:
                         webbrowser.open(url)
                         return
             except (OSError, ValueError):

@@ -1,7 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-if exist "%LOCALAPPDATA%\FilmShelf\runtime-py311\webview\__init__.py" (
+if exist "%LOCALAPPDATA%\Framepick\runtime-py311\webview\__init__.py" (
     start "" pyw -3.11 -B app.py --desktop
     exit /b
 )

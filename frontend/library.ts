@@ -32,7 +32,7 @@ export async function api<T>(route: string, body: object = {}): Promise<T> {
   let response;
   try {
     response = await fetch("/api/" + route, {
-      method: "POST", headers: {"Content-Type": "application/json", "X-Shelf-Client": "1"},
+      method: "POST", headers: {"Content-Type": "application/json", "X-Framepick-Client": "1"},
       body: JSON.stringify(body), cache: "no-store"
     });
   } catch {
