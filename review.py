@@ -59,7 +59,7 @@ def review(catalog, route, data):
             raise ValueError("播放时间无效。")
         args = [mpv_executable(), "--no-config", "--load-scripts=no", "--resume-playback=no",
                 "--no-ytdl", "--sub-auto=no", "--audio-file-auto=no", "--hwdec=no",
-                "--title=映目   |   左侧原片    ·    右侧压缩副本", "--aid=2",
+                "--title=帧选   |   左侧原片    ·    右侧压缩副本", "--aid=2",
                 "--input-conf=" + str(PROJECT / "review.conf"), "--external-file=" + str(output),
                 "--lavfi-complex=[vid1][vid2]hstack[vo]", f"--start={start}", "--", str(source)]
         subprocess.Popen(args, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,

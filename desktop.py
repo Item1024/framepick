@@ -138,10 +138,9 @@ class DesktopPlayer:
         self.screen.Visible = self.bar.Visible = False
         self.form.webview.Visible = True
         self.form.webview.Focus()
-        if failed:
-            self.form.webview.ExecuteScriptAsync(
-                "if (byId('panel').open) byId('panel-status').textContent = 'mpv 播放失败，请检查文件或硬盘连接。';"
-                "else toast('mpv 播放失败，请检查文件或硬盘连接。')")
+        if not self.form.Disposing:
+            event = "playback-error" if failed else "playback-end"
+            self.form.webview.ExecuteScriptAsync(f"window.dispatchEvent(new Event('{event}'))")
 
     def leave(self):
         if self.screen.Visible:
@@ -153,8 +152,8 @@ class DesktopPlayer:
 
 def run(server):
     library = server.library
-    window = webview.create_window("映目 · 个人作品库", f"http://127.0.0.1:{server.server_port}",
-                                   width=1200, height=800, min_size=(720, 500), background_color="#101115")
+    window = webview.create_window("帧选 · Framepick", f"http://127.0.0.1:{server.server_port}",
+                                   width=1200, height=800, min_size=(720, 500), background_color="#0b0d0e")
 
     def attach():
         library.player = DesktopPlayer(window.native, library.db.parent)

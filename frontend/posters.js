@@ -1,130 +1,12 @@
-"use strict";
+import { api, reloadPosters, shortMeta, sourceNames, state, toast } from "./library";
+import { action, button, dialog, closePanel, el, openSettings, panel, panelGeneration } from "./panel";
 
-// Only visible cards keep a decoder. Seek once without playing or writing a frame.
-const pendingPreviews = new Set();
-let loadingPreviews = 0;
-const previewObserver = new IntersectionObserver(entries => {
-  for (const {target, isIntersecting} of entries) {
-    if (isIntersecting && target.isConnected) pendingPreviews.add(target);
-    else releasePreview(target);
-  }
-  loadNextPreview();
-});
-
-function releasePreview(cover) {
-  pendingPreviews.delete(cover);
-  cover.controller?.abort();
-  cover.controller = null;
-  cover.querySelector("img")?.remove();
-  cover.title = cover.getAttribute("aria-label");
-}
-function clearPreviews() {
-  previewObserver.disconnect();
-  document.querySelectorAll("#works .cover").forEach(releasePreview);
-}
-function loadNextPreview() {
-  while (loadingPreviews < 2 && pendingPreviews.size) {
-    const cover = pendingPreviews.values().next().value;
-    pendingPreviews.delete(cover);
-    if (!cover.isConnected || state.hidden || cover.controller) continue;
-    cover.controller = new AbortController();
-    loadingPreviews++;
-    cover.loadPreview(cover.controller.signal).finally(() => {
-      loadingPreviews--;
-      loadNextPreview();
-    });
-  }
-}
-function previewVideo(cover, f, signal) {
-  return new Promise(resolve => {
-    const video = el("video");
-    video.preload = "metadata";
-    video.muted = true;
-    video.playsInline = true;
-    video.hidden = true;
-    video.setAttribute("aria-hidden","true");
-    const timeout = setTimeout(() => finish(false), 10000);
-    function finish(ok) {
-      clearTimeout(timeout);
-      video.onloadedmetadata = video.onseeked = video.onerror = null;
-      if (ok) {
-        video.hidden = false;
-        cover.title += "（片中预览）";
-      } else {
-        video.removeAttribute("src");
-        video.load();
-        video.remove();
-      }
-      resolve();
-    }
-    signal.addEventListener("abort", () => finish(false), {once:true});
-    video.onloadedmetadata = () => { video.currentTime = Math.min(video.duration * .12, 90); };
-    video.onseeked = () => finish(true);
-    video.onerror = () => finish(false);
-    cover.append(video);
-    video.src = state.preview + f.id;
-  });
-}
-function attachPreview(cover, work, f, label) {
-  cover.title = label;
-  const fallback = el("span","","cover-fallback");
-  fallback.append(icon(state.hidden ? "hiddenEye" : "poster"),
-    el("span",state.hidden ? "封面已隐藏" : f?.code || work.code || "暂无封面"));
-  cover.append(fallback);
-  if (state.hidden) return;
-  cover.loadPreview = async signal => {
-    const local = f?.art || (f?.cover && f.online);
-    if (local || (work.poster && view.raw.has(work.id))) {
-      try {
-        const {url} = await (local ? api("cover",{id:f.id}) : api("posters/preview",{url:work.poster}));
-        if (signal.aborted) return;
-        const img = new Image();
-        img.alt = "";
-        img.src = url;
-        await img.decode();
-        if (signal.aborted) return;
-        cover.append(img);
-        cover.title += "（" + (sourceNames[local ? f.art : work.source] || "本地图片") + "）";
-        return;
-      } catch { /* A missing or unreadable picture can still have a local preview. */ }
-    }
-    if (!signal.aborted && f?.online && state.preview && /\.(mp4|m4v|mov|webm)$/i.test(f.name)) {
-      await previewVideo(cover, f, signal);
-    }
-  };
-  previewObserver.observe(cover);
-}
-function syncPrivacy() {
-  const toggle = byId("privacy");
-  toggle.title = state.hidden ? "显示封面" : "隐藏封面";
-  toggle.setAttribute("aria-label", toggle.title);
-  toggle.replaceChildren(icon(state.hidden ? "hiddenEye" : "eye"), el("span", toggle.title));
-}
-async function togglePrivacy() {
-  const toggle = byId("privacy");
-  toggle.disabled = true;
-  try {
-    state.hidden = (await api("posters/privacy", {hidden:!state.hidden})).hidden;
-    syncPrivacy();
-    if (view) render(view);
-    toast(state.hidden ? "已隐藏封面和片中预览" : "已显示封面");
-  } catch(e) { toast(e.message); }
-  finally { toggle.disabled = false; }
-}
-
-async function reloadPosters() {
-  const v = view;
-  if (!v) return;
-  if (v.type === "browse") v.works = (await api("local",{root_id:v.root})).works;
-  else await mergeItems(v);
-  render(v);
-}
 function posterPanel(title) {
   const content = panel(title);
   if (!state.hidden) return content;
   content.append(el("p","已隐藏封面和预览。请先点击主窗口顶部的眼睛图标恢复显示。","hint"));
 }
-function managePoster(f) {
+export function managePoster(f) {
   const content = posterPanel("管理封面");
   if (!content) return;
   const gen = panelGeneration;
@@ -160,7 +42,7 @@ function managePoster(f) {
   controls.append(picker, button("选择本地图片", () => picker.click(), "primary"));
   if (f.art) controls.append(button("恢复默认", () => action(() => save("reset"),"正在恢复…")));
   content.append(el("strong",f.name),controls,
-    el("p","支持 JPG、PNG、WebP，最大 8 MB。只保存到映目，不改动原文件。","hint"),
+    el("p","支持 JPG、PNG、WebP，最大 8 MB。只保存到帧选，不改动原文件。","hint"),
     el("h3","在线查找海报","detail-heading"));
   const enabled = ["tpdb","tmdb"].filter(s => state.configured[s]);
   if (!enabled.length) {
@@ -215,11 +97,11 @@ function managePoster(f) {
   };
 }
 
-function openPosters() {
+export function openPosters() {
   const content = posterPanel("封面管理");
   if (!content) return;
   const gen = panelGeneration;
-  const current = () => gen === panelGeneration && byId("panel").open;
+  const current = () => gen === panelGeneration && dialog.open;
   action(async () => {
     const {eligible,repeated,total,covered} = await api("posters/plan");
     if (!current()) return;

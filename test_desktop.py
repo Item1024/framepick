@@ -77,6 +77,9 @@ class DesktopTest(unittest.TestCase):
                         ui(view.back.PerformClick)
                         wait(lambda: mpv.idle_active and window.native.webview.Visible)
                         self.assertTrue(window.evaluate_js("document.querySelector('dialog').open"))
+                        item = server.library.catalog.local("测试 01")[0]["files"][0]
+                        saved = server.library.dispatch("resume", {"id": item["id"]})
+                        self.assertAlmostEqual(saved["seconds"], 12, delta=1)
                         window.run_js("document.querySelector('.file-record button').click()")
                         wait(lambda: (mpv.time_pos or 0) > 10)
                         ui(view.full.PerformClick)

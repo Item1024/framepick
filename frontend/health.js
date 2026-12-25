@@ -1,20 +1,15 @@
-"use strict";
+import { api, stamp, state, toast } from "./library";
+import { action, button, byId, dialog, el, panel, panelGeneration } from "./panel";
 
-function stamp(seconds) {
-  const n = Math.max(0, Math.floor(seconds));
-  const pad = value => String(value).padStart(2, "0");
-  return (n >= 3600 ? pad(Math.floor(n / 3600)) + ":" : "") + pad(Math.floor(n / 60) % 60) + ":" + pad(n % 60);
-}
-
-function openHealth(file = null) {
+export function openHealth(file = null) {
   const content = panel("视频体检");
   const gen = panelGeneration;
-  const current = () => gen === panelGeneration && byId("panel").open;
+  const current = () => gen === panelGeneration && dialog.open;
   const box = el("section", "", "inspection");
   const scope = el("select", "", "field-input");
   scope.setAttribute("aria-label", "体检目录");
   for (const root of state.roots) {
-    const option = new Option(root.path + (root.online ? "" : " · 离线"), root.id);
+    const option = new Option(root.path + (root.online ? "" : " · 离线"), String(root.id));
     option.disabled = !root.online;
     scope.add(option);
   }
@@ -150,7 +145,7 @@ function showReport(row, data, file) {
   content.append(box);
 }
 
-async function openReview() {
+export async function openReview() {
   const content = panel("画质对比");
   const gen = panelGeneration;
   const box = el("section", "", "inspection");
@@ -191,6 +186,3 @@ async function openReview() {
     }
   }, "读取检验记录…");
 }
-
-byId("health").addEventListener("click", () => openHealth());
-byId("review").addEventListener("click", openReview);

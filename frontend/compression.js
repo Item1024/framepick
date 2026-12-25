@@ -1,14 +1,15 @@
-"use strict";
+import { api, sizeLabel, state } from "./library";
+import { action, button, byId, dialog, el, panel, panelGeneration } from "./panel";
 
-function openCompression(file = null) {
+export function openCompression(file = null) {
   const content = panel(file ? "单片压缩" : "批量压缩");
   const gen = panelGeneration;
-  const current = () => gen === panelGeneration && byId("panel").open;
+  const current = () => gen === panelGeneration && dialog.open;
   const box = el("section", "", "inspection compression");
   const scope = el("select", "", "field-input");
   scope.setAttribute("aria-label", "压缩目录");
   for (const root of state.roots) {
-    const opt = new Option(root.path + " · " + root.count + " 部" + (root.online ? "" : " · 离线"), root.id);
+    const opt = new Option(root.path + " · " + root.count + " 部" + (root.online ? "" : " · 离线"), String(root.id));
     opt.disabled = !root.online || !root.count;
     scope.add(opt);
   }
@@ -136,8 +137,8 @@ function openCompression(file = null) {
     replace.checked = busy && data.replace;
     destination(data);
     target.hidden = busy;
-    policy.textContent = data.pause_after ? "不再开始新文件。正在处理的文件全部结束后自动暂停，请保持映目运行。"
-      : busy ? "此处控制整个队列。立即暂停或退出映目后，未完成的文件下次从头压缩。"
+    policy.textContent = data.pause_after ? "不再开始新文件。正在处理的文件全部结束后自动暂停，请保持帧选运行。"
+      : busy ? "此处控制整个队列。立即暂停或退出帧选后，未完成的文件下次从头压缩。"
       : recovery.value === "pilot" ? "本次只重试" + pilot + "。逐帧定位告警，最多允许 16 处，每处跨度最多 0.5 秒。请按记录回看，确认是否花屏。"
       : isRecovery() ? "只处理所选失败项，直接整片核查和压缩。容错解码可能留下花屏，请按记录回看。副本会额外占用磁盘空间。"
       : file ? "单片不限大小和时长，直接压缩整片。"
@@ -237,5 +238,3 @@ function openCompression(file = null) {
   }
   update();
 }
-
-byId("compression").addEventListener("click", () => openCompression());

@@ -3,6 +3,7 @@
 import argparse
 import contextlib
 import ctypes
+import hashlib
 import json
 import os
 import re
@@ -139,6 +140,16 @@ class Library:
             catalog.remove_root(int(data["id"]))
         elif route == "link":
             catalog.link(int(data["file_id"]), data["work"])
+        elif route == "resume":
+            path = catalog.file_path(int(data["id"]))
+            # mpv names each watch-later file after the absolute path it was given.
+            key = hashlib.md5(path.encode("utf-8"), usedforsecurity=False).hexdigest().upper()
+            try:
+                record = (self.db.parent / "watch-later" / key).read_text("utf-8")
+            except (OSError, UnicodeError):
+                return {"seconds": 0}
+            start = re.search(r"(?m)^start=(\d{1,10}(?:\.\d+)?)$", record)
+            return {"seconds": float(start[1]) if start else 0}
         elif route == "play":
             fid = int(data["id"])
             self.player(catalog.file_path(fid))
@@ -166,14 +177,10 @@ class Library:
         return OK
 
 
-ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("app.js", "text/javascript"),
-          "/health.js": ("health.js", "text/javascript"),
-          "/compression.js": ("compression.js", "text/javascript"),
-          "/art.js": ("art.js", "text/javascript"),
-          "/posters.js": ("posters.js", "text/javascript"),
+ASSETS = {"/": ("index.html", "text/html"), "/app.js": ("build/app.js", "text/javascript"),
           "/style.css": ("style.css", "text/css")}
 ROUTES = {"state", "local", "online", "merge", "settings", "roots/add", "roots/scan",
-          "roots/remove", "link", "play", "pick", "duplicates/start", "duplicates/status",
+          "roots/remove", "link", "play", "resume", "pick", "duplicates/start", "duplicates/status",
           "health/status", "health/start", "health/pause", "health/resume", "health/clear",
           "compression/status", "compression/start", "compression/pause", "compression/resume", "compression/clear",
           "compression/pause-after", "compression/terminate", "compression/play",
@@ -262,7 +269,7 @@ class Handler(BaseHTTPRequestHandler):
         origin = self.headers.get("Origin")
         if (not self.local_host() or self.headers.get("X-Shelf-Client") != "1" or
                 (origin and origin != "http://" + self.headers["Host"])):
-            return self.reply(403, {"error": "请在映目本机页面操作。"})
+            return self.reply(403, {"error": "请在帧选本机页面操作。"})
         route = self.path.removeprefix("/api/")
         if route not in ROUTES:
             return self.reply(404, {"error": "未知操作。"})
@@ -299,14 +306,14 @@ def pick_folder():
     root.withdraw()
     root.attributes("-topmost", True)
     try:
-        folder = askdirectory(parent=root, title="选择要加入映目的媒体文件夹", mustexist=True)
+        folder = askdirectory(parent=root, title="选择要加入帧选的媒体文件夹", mustexist=True)
         sys.stdout.buffer.write(folder.encode("utf-8"))
     finally:
         root.destroy()
 
 
 def main():
-    parser = argparse.ArgumentParser(description="映目 · 本机作品库")
+    parser = argparse.ArgumentParser(description="帧选 · 本机作品库")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--data-dir", type=Path, default=PROJECT / "data")
     parser.add_argument("--browser", action="store_true")
@@ -321,7 +328,7 @@ def main():
         server = create_server(args.data_dir, args.port)
     except OSError as error:
         if args.desktop and getattr(error, "winerror", 0) == 10048:
-            raise RuntimeError("端口已被占用。如果映目已打开，请切换到原窗口。使用旧版时，请先关闭原来的启动窗口。") from error
+            raise RuntimeError("端口已被占用。如果帧选已打开，请切换到原窗口。使用旧版时，请先关闭原来的启动窗口。") from error
         if args.browser:
             try:
                 with urlopen(url + "/api/identity", timeout=1) as res:
@@ -338,7 +345,7 @@ def main():
             run(server)
             return
         url = f"http://127.0.0.1:{server.server_port}"
-        print(f"映目已启动  {url}\n关闭窗口或按 Ctrl+C 退出。", flush=True)
+        print(f"帧选已启动  {url}\n关闭窗口或按 Ctrl+C 退出。", flush=True)
         if args.browser:
             webbrowser.open(url)
         try:
@@ -355,5 +362,5 @@ if __name__ == "__main__":
     except Exception as error:
         if "--desktop" not in sys.argv:
             raise
-        ctypes.windll.user32.MessageBoxW(None, str(error), "映目无法启动", 16)
+        ctypes.windll.user32.MessageBoxW(None, str(error), "帧选无法启动", 16)
         sys.exit(1)

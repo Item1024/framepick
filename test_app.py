@@ -1,3 +1,4 @@
+import hashlib
 import json
 import tempfile
 import threading
@@ -39,9 +40,11 @@ class ApplicationTests(unittest.TestCase):
     def test_compression_panel_and_service_are_available(self):
         with urlopen(self.url, timeout=5) as page:
             html = page.read().decode()
-        self.assertTrue('id="compression"' in html and '/compression.js' in html)
-        with urlopen(self.url + "/compression.js", timeout=5) as script:
-            self.assertIn("compression/", script.read().decode())
+        self.assertIn('type="module" src="/app.js"', html)
+        with urlopen(self.url + "/app.js", timeout=5) as script:
+            bundle = script.read().decode()
+            self.assertIn("compression/", bundle)
+            self.assertIn("批量压缩", bundle)
         self.assertEqual(self.api("compression/status")["pending"], 0)
 
     def test_browse_merge_and_play_registered_file(self):
@@ -72,6 +75,24 @@ class ApplicationTests(unittest.TestCase):
         self.assertEqual(played, [str(video)])
         self.assertEqual(self.api("local")["works"], [])
         self.assertTrue(video.is_file())
+
+    def test_resume_only_reads_indexed_file_watch_later_record(self):
+        root = self.base / "movies"
+        root.mkdir()
+        clip = root / "合成视频.mp4"
+        clip.touch()
+        self.api("roots/add", {"path": str(root)})
+        item = self.api("local")["works"][0]["files"][0]
+        request = {"id": item["id"]}
+        self.assertEqual(self.api("resume", request)["seconds"], 0)
+        watch = self.base / "state" / "watch-later"
+        watch.mkdir(exist_ok=True)
+        key = hashlib.md5(str(clip.resolve()).encode(), usedforsecurity=False).hexdigest().upper()
+        (watch / key).write_text("start=45.25\n", encoding="utf-8")
+        self.assertEqual(self.api("resume", request)["seconds"], 45.25)
+        self.assertFalse(self.api("local")["works"][0]["files"][0]["played"])
+        with self.assertRaises(HTTPError):
+            self.api("resume", {"id": -1, "path": str(clip)})
 
     def test_settings_merge_and_credential_visibility(self):
         with patch.dict("os.environ", {"TMDB_READ_TOKEN": "", "THEPORNDB_TOKEN": ""}):

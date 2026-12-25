@@ -201,7 +201,7 @@ class DuplicateScan:
                     try:
                         msvcrt.locking(lockfile.fileno(), msvcrt.LK_NBLCK, 1)
                     except OSError as exc:
-                        raise RuntimeError("另一个映目实例正在扫描这个作品库。") from exc
+                        raise RuntimeError("另一个帧选实例正在扫描这个作品库。") from exc
                 self.scan_locked(roots, offline)
         except (ValueError, RuntimeError) as exc:
             error = str(exc)

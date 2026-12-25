@@ -1,0 +1,3138 @@
+{
+  "version": "2.28",
+  "children": [
+    {
+      "type": "page",
+      "id": "page",
+      "name": "帧选 · Framepick",
+      "children": [
+        {
+          "type": "frame",
+          "id": "library",
+          "x": 0,
+          "y": 0,
+          "name": "01   /   片库 · 横版画面墙",
+          "width": 1600,
+          "height": 960,
+          "fill": "#0B0D0E",
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "a0002",
+              "x": 0,
+              "y": 0,
+              "name": "主导航",
+              "width": 1600,
+              "height": 76,
+              "fill": "#101214",
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "a0003",
+                  "x": 27,
+                  "y": 14,
+                  "name": "帧选 · Framepick",
+                  "width": 138,
+                  "height": 48,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "path",
+                      "id": "a0004",
+                      "x": 0,
+                      "y": 10,
+                      "name": "左侧取景框",
+                      "width": 11,
+                      "height": 28,
+                      "fill": "#D0FA65",
+                      "geometry": "M0 0h11v5h-6v18h6v5h-11z"
+                    },
+                    {
+                      "type": "path",
+                      "id": "a0005",
+                      "x": 12,
+                      "y": 15,
+                      "name": "播放键",
+                      "width": 13,
+                      "height": 18,
+                      "fill": "#D0FA65",
+                      "geometry": "M0 0l13 9-13 9z"
+                    },
+                    {
+                      "type": "path",
+                      "id": "a0006",
+                      "x": 23,
+                      "y": 10,
+                      "name": "右侧取景框",
+                      "width": 11,
+                      "height": 28,
+                      "fill": "#D0FA65",
+                      "geometry": "M0 0h11v28h-11v-5h6v-18h-6z"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0007",
+                      "x": 47,
+                      "y": 0,
+                      "name": "帧选",
+                      "fill": "#F7F7F6",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 21,
+                      "fontWeight": "700",
+                      "letterSpacing": 4,
+                      "content": "帧选"
+                    },
+                    {
+                      "type": "text",
+                      "id": "HxX2R",
+                      "x": 48,
+                      "y": 27,
+                      "name": "Framepick",
+                      "fill": "#B6BDC0",
+                      "fontFamily": "Inter",
+                      "fontSize": 11,
+                      "fontWeight": "600",
+                      "letterSpacing": 1.1,
+                      "content": "Framepick"
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "a0008",
+                  "x": 198,
+                  "y": 26,
+                  "name": "片库",
+                  "fill": "#D0FA65",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 16,
+                  "fontWeight": "700",
+                  "content": "片库"
+                },
+                {
+                  "type": "text",
+                  "id": "a0009",
+                  "x": 280,
+                  "y": 26,
+                  "name": "收藏",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 16,
+                  "fontWeight": "400",
+                  "content": "收藏"
+                },
+                {
+                  "type": "text",
+                  "id": "a000a",
+                  "x": 361,
+                  "y": 26,
+                  "name": "播放历史",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 16,
+                  "fontWeight": "400",
+                  "content": "播放历史"
+                },
+                {
+                  "type": "text",
+                  "id": "a000b",
+                  "x": 477,
+                  "y": 26,
+                  "name": "演员库",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 16,
+                  "fontWeight": "400",
+                  "content": "演员库"
+                },
+                {
+                  "type": "text",
+                  "id": "a000c",
+                  "x": 576,
+                  "y": 26,
+                  "name": "视频工具",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 16,
+                  "fontWeight": "400",
+                  "content": "视频工具"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a000d",
+                  "x": 199,
+                  "y": 72,
+                  "name": "当前位置",
+                  "width": 31,
+                  "height": 3,
+                  "fill": "#D0FA65",
+                  "cornerRadius": 1
+                },
+                {
+                  "type": "icon",
+                  "id": "a000e",
+                  "x": 649,
+                  "y": 31,
+                  "name": "chevron-down",
+                  "width": 15,
+                  "height": 15,
+                  "library": "lucide",
+                  "icon": "chevron-down",
+                  "fill": "#9DA4A8"
+                },
+                {
+                  "type": "frame",
+                  "id": "a000f",
+                  "x": 887,
+                  "y": 16,
+                  "name": "全库搜索",
+                  "width": 399,
+                  "height": 43,
+                  "fill": "#202326",
+                  "cornerRadius": 9,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "a000g",
+                      "x": 15,
+                      "y": 12,
+                      "name": "search",
+                      "width": 19,
+                      "height": 19,
+                      "library": "lucide",
+                      "icon": "search",
+                      "fill": "#B8BFC3"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a000h",
+                      "x": 46,
+                      "y": 11,
+                      "name": "搜索片名、演员或番号",
+                      "fill": "#9DA4A8",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 14,
+                      "fontWeight": "400",
+                      "content": "搜索片名、演员或番号"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a000i",
+                      "x": 361,
+                      "y": 11,
+                      "name": "按键",
+                      "width": 23,
+                      "height": 21,
+                      "fill": "#FFFFFF0A",
+                      "cornerRadius": 4
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a000j",
+                      "x": 361,
+                      "y": 11,
+                      "name": "边框",
+                      "width": 23,
+                      "height": 21,
+                      "stroke": "#FFFFFF38",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "#00000000",
+                      "cornerRadius": 4
+                    },
+                    {
+                      "type": "text",
+                      "id": "a000k",
+                      "x": 369,
+                      "y": 13,
+                      "name": "/",
+                      "fill": "#D7DBDD",
+                      "fontFamily": "Consolas",
+                      "fontSize": 12,
+                      "fontWeight": "400",
+                      "content": "/"
+                    }
+                  ]
+                },
+                {
+                  "type": "icon",
+                  "id": "a000l",
+                  "x": 1319,
+                  "y": 27,
+                  "name": "eye",
+                  "width": 22,
+                  "height": 22,
+                  "library": "lucide",
+                  "icon": "eye",
+                  "fill": "#D7DBDD"
+                },
+                {
+                  "type": "icon",
+                  "id": "a000m",
+                  "x": 1373,
+                  "y": 27,
+                  "name": "settings",
+                  "width": 21,
+                  "height": 21,
+                  "library": "lucide",
+                  "icon": "settings",
+                  "fill": "#D7DBDD"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a000n",
+                  "x": 1418,
+                  "y": 25,
+                  "name": "底色",
+                  "width": 1,
+                  "height": 26,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a000o",
+                  "x": 1446,
+                  "y": 17,
+                  "name": "添加目录",
+                  "width": 130,
+                  "height": 41,
+                  "fill": "#D0FA65",
+                  "cornerRadius": 8
+                },
+                {
+                  "type": "icon",
+                  "id": "a000p",
+                  "x": 1464,
+                  "y": 28,
+                  "name": "folder-plus",
+                  "width": 20,
+                  "height": 20,
+                  "library": "lucide",
+                  "icon": "folder-plus",
+                  "fill": "#0B0D0E"
+                },
+                {
+                  "type": "text",
+                  "id": "a000q",
+                  "x": 1495,
+                  "y": 26,
+                  "name": "添加目录",
+                  "fill": "#0B0D0E",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "700",
+                  "content": "添加目录"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a000r",
+                  "x": 0,
+                  "y": 75,
+                  "name": "分隔线",
+                  "width": 1600,
+                  "height": 1,
+                  "fill": "#292C2F"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "a000s",
+              "x": 0,
+              "y": 76,
+              "name": "片库筛选",
+              "width": 236,
+              "height": 884,
+              "fill": "#111315",
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "a000t",
+                  "x": 235,
+                  "y": 0,
+                  "name": "底色",
+                  "width": 1,
+                  "height": 884,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "text",
+                  "id": "a000u",
+                  "x": 26,
+                  "y": 29,
+                  "name": "本地目录",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 13,
+                  "fontWeight": "600",
+                  "content": "本地目录"
+                },
+                {
+                  "type": "icon",
+                  "id": "a000v",
+                  "x": 191,
+                  "y": 30,
+                  "name": "folder-cog",
+                  "width": 15,
+                  "height": 15,
+                  "library": "lucide",
+                  "icon": "folder-cog",
+                  "fill": "#9DA4A8"
+                },
+                {
+                  "type": "frame",
+                  "id": "a000w",
+                  "x": 14,
+                  "y": 63,
+                  "name": "全部目录",
+                  "width": 207,
+                  "height": 41,
+                  "fill": "#262D1E",
+                  "cornerRadius": 7,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "a000x",
+                      "x": 13,
+                      "y": 11,
+                      "name": "layers",
+                      "width": 18,
+                      "height": 18,
+                      "library": "lucide",
+                      "icon": "layers",
+                      "fill": "#D0FA65"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a000y",
+                      "x": 44,
+                      "y": 9,
+                      "name": "全部目录",
+                      "fill": "#D0FA65",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 15,
+                      "fontWeight": "700",
+                      "content": "全部目录"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a000z",
+                      "x": 165,
+                      "y": 11,
+                      "name": "838",
+                      "fill": "#D0FA65",
+                      "fontFamily": "Consolas",
+                      "fontSize": 14,
+                      "fontWeight": "400",
+                      "letterSpacing": 0.2,
+                      "content": "838"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a0010",
+                  "x": 14,
+                  "y": 108,
+                  "name": "电影",
+                  "width": 207,
+                  "height": 41,
+                  "cornerRadius": 7,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "a0011",
+                      "x": 13,
+                      "y": 11,
+                      "name": "folder",
+                      "width": 18,
+                      "height": 18,
+                      "library": "lucide",
+                      "icon": "folder",
+                      "fill": "#9DA4A8"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0012",
+                      "x": 44,
+                      "y": 9,
+                      "name": "电影",
+                      "fill": "#D7DBDD",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "电影"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0013",
+                      "x": 165,
+                      "y": 11,
+                      "name": "612",
+                      "fill": "#9DA4A8",
+                      "fontFamily": "Consolas",
+                      "fontSize": 14,
+                      "fontWeight": "400",
+                      "letterSpacing": 0.2,
+                      "content": "612"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a0014",
+                  "x": 14,
+                  "y": 151,
+                  "name": "纪录片",
+                  "width": 207,
+                  "height": 41,
+                  "cornerRadius": 7,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "a0015",
+                      "x": 13,
+                      "y": 11,
+                      "name": "folder",
+                      "width": 18,
+                      "height": 18,
+                      "library": "lucide",
+                      "icon": "folder",
+                      "fill": "#9DA4A8"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0016",
+                      "x": 44,
+                      "y": 9,
+                      "name": "纪录片",
+                      "fill": "#D7DBDD",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "纪录片"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0017",
+                      "x": 165,
+                      "y": 11,
+                      "name": "145",
+                      "fill": "#9DA4A8",
+                      "fontFamily": "Consolas",
+                      "fontSize": 14,
+                      "fontWeight": "400",
+                      "letterSpacing": 0.2,
+                      "content": "145"
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a0018",
+                  "x": 14,
+                  "y": 194,
+                  "name": "短片",
+                  "width": 207,
+                  "height": 41,
+                  "cornerRadius": 7,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "icon",
+                      "id": "a0019",
+                      "x": 13,
+                      "y": 11,
+                      "name": "folder",
+                      "width": 18,
+                      "height": 18,
+                      "library": "lucide",
+                      "icon": "folder",
+                      "fill": "#9DA4A8"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a001a",
+                      "x": 44,
+                      "y": 9,
+                      "name": "短片",
+                      "fill": "#D7DBDD",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 15,
+                      "fontWeight": "400",
+                      "content": "短片"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a001b",
+                      "x": 165,
+                      "y": 11,
+                      "name": " 81",
+                      "fill": "#9DA4A8",
+                      "fontFamily": "Consolas",
+                      "fontSize": 14,
+                      "fontWeight": "400",
+                      "letterSpacing": 0.2,
+                      "content": " 81"
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a001c",
+                  "x": 25,
+                  "y": 260,
+                  "name": "分隔线",
+                  "width": 185,
+                  "height": 1,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "icon",
+                  "id": "a001d",
+                  "x": 26,
+                  "y": 286,
+                  "name": "sliders-horizontal",
+                  "width": 17,
+                  "height": 17,
+                  "library": "lucide",
+                  "icon": "sliders-horizontal",
+                  "fill": "#B8BFC3"
+                },
+                {
+                  "type": "text",
+                  "id": "a001e",
+                  "x": 56,
+                  "y": 283,
+                  "name": "筛选",
+                  "fill": "#F7F7F6",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 16,
+                  "fontWeight": "600",
+                  "content": "筛选"
+                },
+                {
+                  "type": "text",
+                  "id": "a001f",
+                  "x": 181,
+                  "y": 286,
+                  "name": "重置",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 13,
+                  "fontWeight": "400",
+                  "content": "重置"
+                },
+                {
+                  "type": "text",
+                  "id": "a001g",
+                  "x": 26,
+                  "y": 335,
+                  "name": "清晰度",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "500",
+                  "content": "清晰度"
+                },
+                {
+                  "type": "icon",
+                  "id": "a001h",
+                  "x": 190,
+                  "y": 338,
+                  "name": "chevron-up",
+                  "width": 16,
+                  "height": 16,
+                  "library": "lucide",
+                  "icon": "chevron-up",
+                  "fill": "#9DA4A8"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a001i",
+                  "x": 28,
+                  "y": 378,
+                  "name": "复选框",
+                  "width": 15,
+                  "height": 15,
+                  "stroke": "#656B71",
+                  "strokeWidth": 1.2,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a001j",
+                  "x": 56,
+                  "y": 374,
+                  "name": "4K 及以上",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "4K 及以上"
+                },
+                {
+                  "type": "text",
+                  "id": "a001k",
+                  "x": 185,
+                  "y": 376,
+                  "name": "128",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Consolas",
+                  "fontSize": 13,
+                  "fontWeight": "400",
+                  "letterSpacing": 0.2,
+                  "content": "128"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a001l",
+                  "x": 28,
+                  "y": 414,
+                  "name": "复选框",
+                  "width": 15,
+                  "height": 15,
+                  "stroke": "#656B71",
+                  "strokeWidth": 1.2,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a001m",
+                  "x": 56,
+                  "y": 410,
+                  "name": "1080p",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Segoe UI",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "1080p"
+                },
+                {
+                  "type": "text",
+                  "id": "a001n",
+                  "x": 185,
+                  "y": 412,
+                  "name": "543",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Consolas",
+                  "fontSize": 13,
+                  "fontWeight": "400",
+                  "letterSpacing": 0.2,
+                  "content": "543"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a001o",
+                  "x": 28,
+                  "y": 450,
+                  "name": "复选框",
+                  "width": 15,
+                  "height": 15,
+                  "stroke": "#656B71",
+                  "strokeWidth": 1.2,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a001p",
+                  "x": 56,
+                  "y": 446,
+                  "name": "720p 及以下",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "720p 及以下"
+                },
+                {
+                  "type": "text",
+                  "id": "a001q",
+                  "x": 185,
+                  "y": 448,
+                  "name": "167",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Consolas",
+                  "fontSize": 13,
+                  "fontWeight": "400",
+                  "letterSpacing": 0.2,
+                  "content": "167"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a001r",
+                  "x": 26,
+                  "y": 491,
+                  "name": "分隔线",
+                  "width": 183,
+                  "height": 1,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "text",
+                  "id": "a001s",
+                  "x": 26,
+                  "y": 513,
+                  "name": "时长",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "500",
+                  "content": "时长"
+                },
+                {
+                  "type": "icon",
+                  "id": "a001t",
+                  "x": 190,
+                  "y": 516,
+                  "name": "chevron-up",
+                  "width": 16,
+                  "height": 16,
+                  "library": "lucide",
+                  "icon": "chevron-up",
+                  "fill": "#9DA4A8"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a001u",
+                  "x": 28,
+                  "y": 557,
+                  "name": "复选框",
+                  "width": 15,
+                  "height": 15,
+                  "stroke": "#656B71",
+                  "strokeWidth": 1.2,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a001v",
+                  "x": 56,
+                  "y": 553,
+                  "name": "30 分钟以内",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "30 分钟以内"
+                },
+                {
+                  "type": "text",
+                  "id": "a001w",
+                  "x": 185,
+                  "y": 555,
+                  "name": " 67",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Consolas",
+                  "fontSize": 13,
+                  "fontWeight": "400",
+                  "letterSpacing": 0.2,
+                  "content": " 67"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a001x",
+                  "x": 28,
+                  "y": 593,
+                  "name": "复选框",
+                  "width": 15,
+                  "height": 15,
+                  "stroke": "#656B71",
+                  "strokeWidth": 1.2,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a001y",
+                  "x": 56,
+                  "y": 589,
+                  "name": "30 – 90 分钟",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "30 – 90 分钟"
+                },
+                {
+                  "type": "text",
+                  "id": "a001z",
+                  "x": 185,
+                  "y": 591,
+                  "name": "269",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Consolas",
+                  "fontSize": 13,
+                  "fontWeight": "400",
+                  "letterSpacing": 0.2,
+                  "content": "269"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a0020",
+                  "x": 28,
+                  "y": 629,
+                  "name": "复选框",
+                  "width": 15,
+                  "height": 15,
+                  "stroke": "#656B71",
+                  "strokeWidth": 1.2,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a0021",
+                  "x": 56,
+                  "y": 625,
+                  "name": "90 分钟以上",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "90 分钟以上"
+                },
+                {
+                  "type": "text",
+                  "id": "a0022",
+                  "x": 185,
+                  "y": 627,
+                  "name": "502",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Consolas",
+                  "fontSize": 13,
+                  "fontWeight": "400",
+                  "letterSpacing": 0.2,
+                  "content": "502"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a0023",
+                  "x": 26,
+                  "y": 672,
+                  "name": "分隔线",
+                  "width": 183,
+                  "height": 1,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "text",
+                  "id": "a0024",
+                  "x": 26,
+                  "y": 692,
+                  "name": "文件大小",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "500",
+                  "content": "文件大小"
+                },
+                {
+                  "type": "icon",
+                  "id": "a0025",
+                  "x": 190,
+                  "y": 695,
+                  "name": "chevron-down",
+                  "width": 16,
+                  "height": 16,
+                  "library": "lucide",
+                  "icon": "chevron-down",
+                  "fill": "#9DA4A8"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a0026",
+                  "x": 26,
+                  "y": 734,
+                  "name": "分隔线",
+                  "width": 183,
+                  "height": 1,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "text",
+                  "id": "a0027",
+                  "x": 26,
+                  "y": 753,
+                  "name": "演员",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "500",
+                  "content": "演员"
+                },
+                {
+                  "type": "icon",
+                  "id": "a0028",
+                  "x": 190,
+                  "y": 756,
+                  "name": "chevron-down",
+                  "width": 16,
+                  "height": 16,
+                  "library": "lucide",
+                  "icon": "chevron-down",
+                  "fill": "#9DA4A8"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a0029",
+                  "x": 26,
+                  "y": 823,
+                  "name": "分隔线",
+                  "width": 183,
+                  "height": 1,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "icon",
+                  "id": "a002a",
+                  "x": 26,
+                  "y": 844,
+                  "name": "panel-left-close",
+                  "width": 18,
+                  "height": 18,
+                  "library": "lucide",
+                  "icon": "panel-left-close",
+                  "fill": "#9DA4A8"
+                },
+                {
+                  "type": "text",
+                  "id": "a002b",
+                  "x": 57,
+                  "y": 842,
+                  "name": "收起侧栏",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "收起侧栏"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "a002c",
+              "x": 256,
+              "y": 94,
+              "name": "片库视图与排序",
+              "width": 1320,
+              "height": 52,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "a002d",
+                  "x": 0,
+                  "y": 6,
+                  "name": "我的片库",
+                  "fill": "#F7F7F6",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 24,
+                  "fontWeight": "700",
+                  "content": "我的片库"
+                },
+                {
+                  "type": "text",
+                  "id": "a002e",
+                  "x": 118,
+                  "y": 15,
+                  "name": "838",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Consolas",
+                  "fontSize": 16,
+                  "fontWeight": "400",
+                  "letterSpacing": 0.2,
+                  "content": "838"
+                },
+                {
+                  "type": "text",
+                  "id": "a002f",
+                  "x": 152,
+                  "y": 13,
+                  "name": "部",
+                  "fill": "#9DA4A8",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "部"
+                },
+                {
+                  "type": "icon",
+                  "id": "a002g",
+                  "x": 942,
+                  "y": 15,
+                  "name": "arrow-down-wide-narrow",
+                  "width": 18,
+                  "height": 18,
+                  "library": "lucide",
+                  "icon": "arrow-down-wide-narrow",
+                  "fill": "#D7DBDD"
+                },
+                {
+                  "type": "text",
+                  "id": "a002h",
+                  "x": 970,
+                  "y": 13,
+                  "name": "最近添加",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "最近添加"
+                },
+                {
+                  "type": "icon",
+                  "id": "a002i",
+                  "x": 1037,
+                  "y": 17,
+                  "name": "chevron-down",
+                  "width": 15,
+                  "height": 15,
+                  "library": "lucide",
+                  "icon": "chevron-down",
+                  "fill": "#9DA4A8"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a002j",
+                  "x": 1075,
+                  "y": 13,
+                  "name": "底色",
+                  "width": 1,
+                  "height": 24,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a002k",
+                  "x": 1096,
+                  "y": 5,
+                  "name": "画面墙",
+                  "width": 39,
+                  "height": 39,
+                  "fill": "#282F20",
+                  "cornerRadius": 7
+                },
+                {
+                  "type": "icon",
+                  "id": "a002l",
+                  "x": 1106,
+                  "y": 15,
+                  "name": "layout-grid",
+                  "width": 19,
+                  "height": 19,
+                  "library": "lucide",
+                  "icon": "layout-grid",
+                  "fill": "#D0FA65"
+                },
+                {
+                  "type": "icon",
+                  "id": "a002m",
+                  "x": 1148,
+                  "y": 15,
+                  "name": "gallery-horizontal",
+                  "width": 19,
+                  "height": 19,
+                  "library": "lucide",
+                  "icon": "gallery-horizontal",
+                  "fill": "#B8BFC3"
+                },
+                {
+                  "type": "icon",
+                  "id": "a002n",
+                  "x": 1190,
+                  "y": 15,
+                  "name": "list",
+                  "width": 19,
+                  "height": 19,
+                  "library": "lucide",
+                  "icon": "list",
+                  "fill": "#B8BFC3"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a002o",
+                  "x": 1237,
+                  "y": 13,
+                  "name": "底色",
+                  "width": 1,
+                  "height": 24,
+                  "fill": "#292C2F"
+                },
+                {
+                  "type": "icon",
+                  "id": "a002p",
+                  "x": 1257,
+                  "y": 15,
+                  "name": "scan",
+                  "width": 19,
+                  "height": 19,
+                  "library": "lucide",
+                  "icon": "scan",
+                  "fill": "#D7DBDD"
+                },
+                {
+                  "type": "text",
+                  "id": "a002q",
+                  "x": 1287,
+                  "y": 13,
+                  "name": "预览",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "预览"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "a002r",
+              "x": 250,
+              "y": 157,
+              "name": "作品 · 4 列",
+              "width": 1332,
+              "height": 764,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "a002s",
+                  "x": 6,
+                  "y": 6,
+                  "name": "雨落之前",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a002t",
+                      "x": -3,
+                      "y": -2,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a002u",
+                  "x": 338,
+                  "y": 6,
+                  "name": "赤沙轨道",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a002v",
+                      "x": -334,
+                      "y": -2,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a002w",
+                  "x": 670,
+                  "y": 6,
+                  "name": "竹影",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a002x",
+                      "x": -3,
+                      "y": -188,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a002y",
+                  "x": 1002,
+                  "y": 6,
+                  "name": "夏日回信",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a002z",
+                      "x": -664,
+                      "y": -2,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a0030",
+                  "x": 6,
+                  "y": 196,
+                  "name": "八月余晖",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a0031",
+                      "x": -664,
+                      "y": -188,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a0032",
+                  "x": 338,
+                  "y": 196,
+                  "name": "极夜回声",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a0033",
+                      "x": 0,
+                      "y": 0,
+                      "name": "极夜回声 · 主视觉",
+                      "width": 324,
+                      "height": 183,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "polar-night.png",
+                        "mode": "cover"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a0035",
+                      "x": 0,
+                      "y": 76,
+                      "name": "底部渐隐",
+                      "width": 324,
+                      "height": 106,
+                      "fill": {
+                        "type": "gradient",
+                        "gradientType": "linear",
+                        "enabled": true,
+                        "rotation": 0,
+                        "size": {
+                          "height": 1
+                        },
+                        "colors": [
+                          {
+                            "color": "#070C11F2",
+                            "position": 0
+                          },
+                          {
+                            "color": "#070C1100",
+                            "position": 1
+                          }
+                        ]
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a0036",
+                      "x": 14,
+                      "y": 13,
+                      "name": "分辨率",
+                      "width": 39,
+                      "height": 24,
+                      "fill": "#0A0D10AE",
+                      "cornerRadius": 4
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0037",
+                      "x": 25,
+                      "y": 15,
+                      "name": "4K",
+                      "fill": "#F7F7F6",
+                      "fontFamily": "Segoe UI",
+                      "fontSize": 14,
+                      "fontWeight": "700",
+                      "content": "4K"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a0038",
+                      "x": 274,
+                      "y": 12,
+                      "name": "底色",
+                      "width": 36,
+                      "height": 36,
+                      "fill": "#090E128F",
+                      "cornerRadius": 18
+                    },
+                    {
+                      "type": "icon",
+                      "id": "a0039",
+                      "x": 283,
+                      "y": 21,
+                      "name": "heart",
+                      "width": 18,
+                      "height": 18,
+                      "library": "lucide",
+                      "icon": "heart",
+                      "fill": "#F7F7F6"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a003a",
+                      "x": 141,
+                      "y": 63,
+                      "name": "底色",
+                      "width": 44,
+                      "height": 44,
+                      "fill": "#F7FAF5EE",
+                      "cornerRadius": 22
+                    },
+                    {
+                      "type": "path",
+                      "id": "a003b",
+                      "x": 158,
+                      "y": 77,
+                      "name": "播放",
+                      "width": 13,
+                      "height": 16,
+                      "fill": "#0B0D0E",
+                      "geometry": "M0 0l13 8-13 8z"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a003c",
+                      "x": 15,
+                      "y": 139,
+                      "name": "极夜回声",
+                      "fill": "#F7F7F6",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 18,
+                      "fontWeight": "600",
+                      "content": "极夜回声"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a003d",
+                      "x": 241,
+                      "y": 145,
+                      "name": "02:06:18",
+                      "fill": "#F7F7F6",
+                      "fontFamily": "Consolas",
+                      "fontSize": 14,
+                      "fontWeight": "400",
+                      "letterSpacing": 0.2,
+                      "content": "02:06:18"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a003e",
+                      "x": 15,
+                      "y": 172,
+                      "name": "底色",
+                      "width": 294,
+                      "height": 2,
+                      "fill": "#FFFFFF52",
+                      "cornerRadius": 1
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a003f",
+                      "x": 15,
+                      "y": 172,
+                      "name": "底色",
+                      "width": 103,
+                      "height": 2,
+                      "fill": "#D0FA65",
+                      "cornerRadius": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a0034",
+                  "x": 335,
+                  "y": 193,
+                  "name": "选中作品",
+                  "width": 330,
+                  "height": 188,
+                  "stroke": "#D0FA65",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 6
+                },
+                {
+                  "type": "frame",
+                  "id": "a003g",
+                  "x": 670,
+                  "y": 196,
+                  "name": "零点赛道",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003h",
+                      "x": -334,
+                      "y": -2,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003i",
+                  "x": 1002,
+                  "y": 196,
+                  "name": "松林尽头",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003j",
+                      "x": -3,
+                      "y": -188,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003k",
+                  "x": 6,
+                  "y": 386,
+                  "name": "天台以北",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003l",
+                      "x": -3,
+                      "y": -2,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003m",
+                  "x": 338,
+                  "y": 386,
+                  "name": "荒原旅店",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003n",
+                      "x": -3,
+                      "y": -374,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003o",
+                  "x": 670,
+                  "y": 386,
+                  "name": "南岸来信",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003p",
+                      "x": -664,
+                      "y": -2,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003q",
+                  "x": 1002,
+                  "y": 386,
+                  "name": "午夜蓝调",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003r",
+                      "x": -334,
+                      "y": -188,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003s",
+                  "x": 6,
+                  "y": 576,
+                  "name": "深海回声",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003t",
+                      "x": -334,
+                      "y": -374,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003u",
+                  "x": 338,
+                  "y": 576,
+                  "name": "晚餐之后",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003v",
+                      "x": -3,
+                      "y": -374,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003w",
+                  "x": 670,
+                  "y": 576,
+                  "name": "雪豹",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003x",
+                      "x": -334,
+                      "y": -374,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "a003y",
+                  "x": 1002,
+                  "y": 576,
+                  "name": "风过原野",
+                  "width": 324,
+                  "height": 182,
+                  "fill": "#1D2022",
+                  "cornerRadius": 4,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a003z",
+                      "x": -664,
+                      "y": -374,
+                      "name": "宽幅剧照",
+                      "width": 992,
+                      "height": 558,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "id": "a0040",
+              "x": 256,
+              "y": 928,
+              "name": "按键",
+              "width": 51,
+              "height": 21,
+              "fill": "#FFFFFF0A",
+              "cornerRadius": 4
+            },
+            {
+              "type": "rectangle",
+              "id": "a0041",
+              "x": 256,
+              "y": 928,
+              "name": "边框",
+              "width": 51,
+              "height": 21,
+              "stroke": "#FFFFFF38",
+              "strokeWidth": 1,
+              "strokeAlignment": "inner",
+              "fill": "#00000000",
+              "cornerRadius": 4
+            },
+            {
+              "type": "text",
+              "id": "a0042",
+              "x": 264,
+              "y": 930,
+              "name": "Space",
+              "fill": "#D7DBDD",
+              "fontFamily": "Consolas",
+              "fontSize": 12,
+              "fontWeight": "400",
+              "content": "Space"
+            },
+            {
+              "type": "text",
+              "id": "a0043",
+              "x": 317,
+              "y": 928,
+              "name": "预览",
+              "fill": "#9DA4A8",
+              "fontFamily": "Microsoft YaHei",
+              "fontSize": 13,
+              "fontWeight": "400",
+              "content": "预览"
+            },
+            {
+              "type": "rectangle",
+              "id": "a0044",
+              "x": 379,
+              "y": 928,
+              "name": "按键",
+              "width": 52,
+              "height": 21,
+              "fill": "#FFFFFF0A",
+              "cornerRadius": 4
+            },
+            {
+              "type": "rectangle",
+              "id": "a0045",
+              "x": 379,
+              "y": 928,
+              "name": "边框",
+              "width": 52,
+              "height": 21,
+              "stroke": "#FFFFFF38",
+              "strokeWidth": 1,
+              "strokeAlignment": "inner",
+              "fill": "#00000000",
+              "cornerRadius": 4
+            },
+            {
+              "type": "text",
+              "id": "a0046",
+              "x": 387.5,
+              "y": 930,
+              "name": "Enter",
+              "fill": "#D7DBDD",
+              "fontFamily": "Consolas",
+              "fontSize": 12,
+              "fontWeight": "400",
+              "content": "Enter"
+            },
+            {
+              "type": "text",
+              "id": "a0047",
+              "x": 441,
+              "y": 928,
+              "name": "播放",
+              "fill": "#9DA4A8",
+              "fontFamily": "Microsoft YaHei",
+              "fontSize": 13,
+              "fontWeight": "400",
+              "content": "播放"
+            },
+            {
+              "type": "text",
+              "id": "a0048",
+              "x": 1504,
+              "y": 930,
+              "name": "06 / 838",
+              "fill": "#B8BFC3",
+              "fontFamily": "Consolas",
+              "fontSize": 14,
+              "fontWeight": "400",
+              "letterSpacing": 0.2,
+              "content": "06 / 838"
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "preview",
+          "x": 1730,
+          "y": 0,
+          "name": "02   /   预览 · 沉浸选片",
+          "width": 1600,
+          "height": 960,
+          "fill": "#0B0D0E",
+          "layout": "none",
+          "clip": true,
+          "children": [
+            {
+              "type": "frame",
+              "id": "a004a",
+              "x": 0,
+              "y": 0,
+              "name": "极夜回声",
+              "width": 1600,
+              "height": 960,
+              "fill": "#1D2022",
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "a004b",
+                  "x": -53,
+                  "y": 0,
+                  "name": "极夜回声 · 主视觉",
+                  "width": 1706,
+                  "height": 961,
+                  "fill": {
+                    "type": "image",
+                    "enabled": true,
+                    "url": "polar-night.png",
+                    "mode": "cover"
+                  }
+                }
+              ]
+            },
+            {
+              "type": "rectangle",
+              "id": "a004c",
+              "x": 0,
+              "y": 0,
+              "name": "左侧文字衬底",
+              "width": 1100,
+              "height": 960,
+              "fill": {
+                "type": "gradient",
+                "gradientType": "linear",
+                "enabled": true,
+                "rotation": 270,
+                "size": {
+                  "height": 1
+                },
+                "colors": [
+                  {
+                    "color": "#04090DA8",
+                    "position": 0
+                  },
+                  {
+                    "color": "#04090D55",
+                    "position": 0.57
+                  },
+                  {
+                    "color": "#04090D00",
+                    "position": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "rectangle",
+              "id": "a004d",
+              "x": 0,
+              "y": 0,
+              "name": "导航渐隐",
+              "width": 1600,
+              "height": 178,
+              "fill": {
+                "type": "gradient",
+                "gradientType": "linear",
+                "enabled": true,
+                "rotation": 180,
+                "size": {
+                  "height": 1
+                },
+                "colors": [
+                  {
+                    "color": "#04080C98",
+                    "position": 0
+                  },
+                  {
+                    "color": "#04080C00",
+                    "position": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "rectangle",
+              "id": "a004e",
+              "x": 0,
+              "y": 434,
+              "name": "底部渐隐",
+              "width": 1600,
+              "height": 526,
+              "fill": {
+                "type": "gradient",
+                "gradientType": "linear",
+                "enabled": true,
+                "rotation": 0,
+                "size": {
+                  "height": 1
+                },
+                "colors": [
+                  {
+                    "color": "#04070B",
+                    "position": 0
+                  },
+                  {
+                    "color": "#04070BEB",
+                    "position": 0.24
+                  },
+                  {
+                    "color": "#04070B99",
+                    "position": 0.54
+                  },
+                  {
+                    "color": "#04070B00",
+                    "position": 1
+                  }
+                ]
+              }
+            },
+            {
+              "type": "frame",
+              "id": "a004f",
+              "x": 54,
+              "y": 34,
+              "name": "返回片库",
+              "width": 1492,
+              "height": 56,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "a004g",
+                  "x": 0,
+                  "y": 3,
+                  "name": "底色",
+                  "width": 46,
+                  "height": 46,
+                  "fill": "#FFFFFF18",
+                  "cornerRadius": 23
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a004h",
+                  "x": 0,
+                  "y": 3,
+                  "name": "边框",
+                  "width": 46,
+                  "height": 46,
+                  "stroke": "#FFFFFF26",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 23
+                },
+                {
+                  "type": "icon",
+                  "id": "a004i",
+                  "x": 12,
+                  "y": 15,
+                  "name": "arrow-left",
+                  "width": 22,
+                  "height": 22,
+                  "library": "lucide",
+                  "icon": "arrow-left",
+                  "fill": "#F7F7F6"
+                },
+                {
+                  "type": "text",
+                  "id": "a004j",
+                  "x": 65,
+                  "y": 14,
+                  "name": "我的片库",
+                  "fill": "#F7F7F6",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 17,
+                  "fontWeight": "600",
+                  "content": "我的片库"
+                },
+                {
+                  "type": "icon",
+                  "id": "a004k",
+                  "x": 150,
+                  "y": 18,
+                  "name": "chevron-right",
+                  "width": 17,
+                  "height": 17,
+                  "library": "lucide",
+                  "icon": "chevron-right",
+                  "fill": "#FFFFFF8C"
+                },
+                {
+                  "type": "text",
+                  "id": "a004l",
+                  "x": 184,
+                  "y": 15,
+                  "name": "预览",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 16,
+                  "fontWeight": "400",
+                  "content": "预览"
+                },
+                {
+                  "type": "icon",
+                  "id": "a004m",
+                  "x": 1352,
+                  "y": 16,
+                  "name": "eye",
+                  "width": 23,
+                  "height": 23,
+                  "library": "lucide",
+                  "icon": "eye",
+                  "fill": "#F7F7F6"
+                },
+                {
+                  "type": "icon",
+                  "id": "a004n",
+                  "x": 1409,
+                  "y": 17,
+                  "name": "maximize",
+                  "width": 21,
+                  "height": 21,
+                  "library": "lucide",
+                  "icon": "maximize",
+                  "fill": "#F7F7F6"
+                },
+                {
+                  "type": "icon",
+                  "id": "a004o",
+                  "x": 1466,
+                  "y": 16,
+                  "name": "x",
+                  "width": 23,
+                  "height": 23,
+                  "library": "lucide",
+                  "icon": "x",
+                  "fill": "#F7F7F6"
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "a004p",
+              "x": 76,
+              "y": 306,
+              "name": "作品信息 · 播放与收藏",
+              "width": 730,
+              "height": 369,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "rectangle",
+                  "id": "a004q",
+                  "x": 5,
+                  "y": 13,
+                  "name": "标题引线",
+                  "width": 32,
+                  "height": 3,
+                  "fill": "#D0FA65",
+                  "cornerRadius": 1
+                },
+                {
+                  "type": "text",
+                  "id": "a004r",
+                  "x": 52,
+                  "y": 3,
+                  "name": "ECHOES OF THE POLAR NIGHT",
+                  "fill": "#F5FAF3",
+                  "fontFamily": "Segoe UI",
+                  "fontSize": 14,
+                  "fontWeight": "600",
+                  "letterSpacing": 3.5,
+                  "content": "ECHOES OF THE POLAR NIGHT"
+                },
+                {
+                  "type": "text",
+                  "id": "a004s",
+                  "x": 0,
+                  "y": 31,
+                  "name": "极夜回声",
+                  "fill": "#F7F7F6",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 79,
+                  "fontWeight": "700",
+                  "letterSpacing": 7,
+                  "content": "极夜回声"
+                },
+                {
+                  "type": "frame",
+                  "id": "a004t",
+                  "x": 6,
+                  "y": 168,
+                  "name": "文件信息",
+                  "width": 560,
+                  "height": 32,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a004u",
+                      "x": 0,
+                      "y": 2,
+                      "name": "清晰度",
+                      "width": 42,
+                      "height": 26,
+                      "stroke": "#F3F6F693",
+                      "strokeWidth": 1.3,
+                      "strokeAlignment": "inner",
+                      "fill": "#00000000",
+                      "cornerRadius": 5
+                    },
+                    {
+                      "type": "text",
+                      "id": "a004v",
+                      "x": 10,
+                      "y": 3,
+                      "name": "4K",
+                      "fill": "#F7F7F6",
+                      "fontFamily": "Segoe UI",
+                      "fontSize": 16,
+                      "fontWeight": "700",
+                      "content": "4K"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a004w",
+                      "x": 62,
+                      "y": 3,
+                      "name": "2 小时 06 分钟",
+                      "fill": "#EBEFF0",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 16,
+                      "fontWeight": "500",
+                      "content": "2 小时 06 分钟"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a004x",
+                      "x": 185,
+                      "y": 13,
+                      "name": "底色",
+                      "width": 4,
+                      "height": 4,
+                      "fill": "#FBFAFB90",
+                      "cornerRadius": 2
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a004y",
+                      "x": 265,
+                      "y": 13,
+                      "name": "底色",
+                      "width": 4,
+                      "height": 4,
+                      "fill": "#FBFAFB90",
+                      "cornerRadius": 2
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a004z",
+                      "x": 362,
+                      "y": 13,
+                      "name": "底色",
+                      "width": 4,
+                      "height": 4,
+                      "fill": "#FBFAFB90",
+                      "cornerRadius": 2
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0050",
+                      "x": 208,
+                      "y": 3,
+                      "name": "MP4",
+                      "fill": "#D7DBDD",
+                      "fontFamily": "Segoe UI",
+                      "fontSize": 16,
+                      "fontWeight": "600",
+                      "content": "MP4"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0051",
+                      "x": 288,
+                      "y": 3,
+                      "name": "8.64 GB",
+                      "fill": "#D7DBDD",
+                      "fontFamily": "Segoe UI",
+                      "fontSize": 16,
+                      "fontWeight": "500",
+                      "content": "8.64 GB"
+                    },
+                    {
+                      "type": "icon",
+                      "id": "a0052",
+                      "x": 386,
+                      "y": 6,
+                      "name": "folder",
+                      "width": 18,
+                      "height": 18,
+                      "library": "lucide",
+                      "icon": "folder",
+                      "fill": "#D7DBDD"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0053",
+                      "x": 414,
+                      "y": 3,
+                      "name": "电影",
+                      "fill": "#D7DBDD",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 16,
+                      "fontWeight": "400",
+                      "content": "电影"
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a0054",
+                  "x": 6,
+                  "y": 232,
+                  "name": "总时长",
+                  "width": 286,
+                  "height": 3,
+                  "fill": "#FFFFFF3D",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a0055",
+                  "x": 6,
+                  "y": 232,
+                  "name": "播放进度",
+                  "width": 100,
+                  "height": 3,
+                  "fill": "#D0FA65",
+                  "cornerRadius": 2
+                },
+                {
+                  "type": "text",
+                  "id": "a0056",
+                  "x": 311,
+                  "y": 222,
+                  "name": "已看 44 分钟",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "已看 44 分钟"
+                },
+                {
+                  "type": "frame",
+                  "id": "a0057",
+                  "x": 5,
+                  "y": 275,
+                  "name": "操作",
+                  "width": 545,
+                  "height": 66,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a0058",
+                      "x": 0,
+                      "y": 3,
+                      "name": "继续播放",
+                      "width": 192,
+                      "height": 58,
+                      "fill": "#D0FA65",
+                      "cornerRadius": 29
+                    },
+                    {
+                      "type": "path",
+                      "id": "a0059",
+                      "x": 39,
+                      "y": 23,
+                      "name": "播放",
+                      "width": 16,
+                      "height": 18,
+                      "fill": "#0B0D0E",
+                      "geometry": "M0 0l16 9-16 9z"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a005a",
+                      "x": 71,
+                      "y": 18,
+                      "name": "继续播放",
+                      "fill": "#0B0D0E",
+                      "fontFamily": "Microsoft YaHei",
+                      "fontSize": 19,
+                      "fontWeight": "700",
+                      "content": "继续播放"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a005b",
+                      "x": 211,
+                      "y": 3,
+                      "name": "底色",
+                      "width": 58,
+                      "height": 58,
+                      "fill": "#FFFFFF1C",
+                      "cornerRadius": 29
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a005c",
+                      "x": 211,
+                      "y": 3,
+                      "name": "边框",
+                      "width": 58,
+                      "height": 58,
+                      "stroke": "#FFFFFF35",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "#00000000",
+                      "cornerRadius": 29
+                    },
+                    {
+                      "type": "icon",
+                      "id": "a005d",
+                      "x": 228,
+                      "y": 20,
+                      "name": "heart",
+                      "width": 24,
+                      "height": 24,
+                      "library": "lucide",
+                      "icon": "heart",
+                      "fill": "#F7F7F6"
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a005e",
+                      "x": 285,
+                      "y": 3,
+                      "name": "底色",
+                      "width": 58,
+                      "height": 58,
+                      "fill": "#FFFFFF1C",
+                      "cornerRadius": 29
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a005f",
+                      "x": 285,
+                      "y": 3,
+                      "name": "边框",
+                      "width": 58,
+                      "height": 58,
+                      "stroke": "#FFFFFF35",
+                      "strokeWidth": 1,
+                      "strokeAlignment": "inner",
+                      "fill": "#00000000",
+                      "cornerRadius": 29
+                    },
+                    {
+                      "type": "icon",
+                      "id": "a005g",
+                      "x": 302,
+                      "y": 20,
+                      "name": "ellipsis",
+                      "width": 24,
+                      "height": 24,
+                      "library": "lucide",
+                      "icon": "ellipsis",
+                      "fill": "#F7F7F6"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "a005h",
+              "x": 74,
+              "y": 709,
+              "name": "最近添加 · 连续浏览",
+              "width": 1452,
+              "height": 213,
+              "layout": "none",
+              "clip": true,
+              "children": [
+                {
+                  "type": "text",
+                  "id": "a005i",
+                  "x": 6,
+                  "y": 0,
+                  "name": "最近添加",
+                  "fill": "#F7F7F6",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 18,
+                  "fontWeight": "600",
+                  "content": "最近添加"
+                },
+                {
+                  "type": "text",
+                  "id": "a005j",
+                  "x": 111,
+                  "y": 4,
+                  "name": "06 / 838",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Consolas",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "letterSpacing": 0.2,
+                  "content": "06 / 838"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a005k",
+                  "x": 1244,
+                  "y": 3,
+                  "name": "按键",
+                  "width": 24,
+                  "height": 21,
+                  "fill": "#FFFFFF0A",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a005l",
+                  "x": 1244,
+                  "y": 3,
+                  "name": "边框",
+                  "width": 24,
+                  "height": 21,
+                  "stroke": "#FFFFFF38",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a005m",
+                  "x": 1252.5,
+                  "y": 5,
+                  "name": "<",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Consolas",
+                  "fontSize": 12,
+                  "fontWeight": "400",
+                  "content": "<"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a005n",
+                  "x": 1273,
+                  "y": 3,
+                  "name": "按键",
+                  "width": 24,
+                  "height": 21,
+                  "fill": "#FFFFFF0A",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a005o",
+                  "x": 1273,
+                  "y": 3,
+                  "name": "边框",
+                  "width": 24,
+                  "height": 21,
+                  "stroke": "#FFFFFF38",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a005p",
+                  "x": 1281.5,
+                  "y": 5,
+                  "name": ">",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Consolas",
+                  "fontSize": 12,
+                  "fontWeight": "400",
+                  "content": ">"
+                },
+                {
+                  "type": "text",
+                  "id": "a005q",
+                  "x": 1308,
+                  "y": 3,
+                  "name": "切换",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "切换"
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a005r",
+                  "x": 1376,
+                  "y": 3,
+                  "name": "按键",
+                  "width": 36,
+                  "height": 21,
+                  "fill": "#FFFFFF0A",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a005s",
+                  "x": 1376,
+                  "y": 3,
+                  "name": "边框",
+                  "width": 36,
+                  "height": 21,
+                  "stroke": "#FFFFFF38",
+                  "strokeWidth": 1,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 4
+                },
+                {
+                  "type": "text",
+                  "id": "a005t",
+                  "x": 1383.5,
+                  "y": 5,
+                  "name": "Esc",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Consolas",
+                  "fontSize": 12,
+                  "fontWeight": "400",
+                  "content": "Esc"
+                },
+                {
+                  "type": "text",
+                  "id": "a005u",
+                  "x": 1421,
+                  "y": 3,
+                  "name": "返回",
+                  "fill": "#D7DBDD",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 14,
+                  "fontWeight": "400",
+                  "content": "返回"
+                },
+                {
+                  "type": "frame",
+                  "id": "a005v",
+                  "x": 6,
+                  "y": 52,
+                  "name": "竹影",
+                  "width": 198,
+                  "height": 111,
+                  "fill": "#1D2022",
+                  "cornerRadius": 6,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a005w",
+                      "x": -2,
+                      "y": -115,
+                      "name": "宽幅剧照",
+                      "width": 605,
+                      "height": 341,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a005x",
+                      "x": 0,
+                      "y": 0,
+                      "name": "非选中",
+                      "width": 198,
+                      "height": 111,
+                      "fill": "#04080D44",
+                      "cornerRadius": 5
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "a005y",
+                  "x": 90,
+                  "y": 177,
+                  "name": "竹影",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "竹影"
+                },
+                {
+                  "type": "frame",
+                  "id": "a005z",
+                  "x": 213,
+                  "y": 52,
+                  "name": "夏日回信",
+                  "width": 198,
+                  "height": 111,
+                  "fill": "#1D2022",
+                  "cornerRadius": 6,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a0060",
+                      "x": -405,
+                      "y": -1,
+                      "name": "宽幅剧照",
+                      "width": 605,
+                      "height": 341,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a0061",
+                      "x": 0,
+                      "y": 0,
+                      "name": "非选中",
+                      "width": 198,
+                      "height": 111,
+                      "fill": "#04080D44",
+                      "cornerRadius": 5
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "a0062",
+                  "x": 282,
+                  "y": 177,
+                  "name": "夏日回信",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "夏日回信"
+                },
+                {
+                  "type": "frame",
+                  "id": "a0063",
+                  "x": 420,
+                  "y": 52,
+                  "name": "八月余晖",
+                  "width": 198,
+                  "height": 111,
+                  "fill": "#1D2022",
+                  "cornerRadius": 6,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a0064",
+                      "x": -405,
+                      "y": -115,
+                      "name": "宽幅剧照",
+                      "width": 605,
+                      "height": 341,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a0065",
+                      "x": 0,
+                      "y": 0,
+                      "name": "非选中",
+                      "width": 198,
+                      "height": 111,
+                      "fill": "#04080D44",
+                      "cornerRadius": 5
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "a0066",
+                  "x": 489,
+                  "y": 177,
+                  "name": "八月余晖",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "八月余晖"
+                },
+                {
+                  "type": "frame",
+                  "id": "a0067",
+                  "x": 627,
+                  "y": 47,
+                  "name": "极夜回声",
+                  "width": 198,
+                  "height": 111,
+                  "fill": "#1D2022",
+                  "cornerRadius": 6,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a0068",
+                      "x": 0,
+                      "y": 0,
+                      "name": "极夜回声 · 主视觉",
+                      "width": 198,
+                      "height": 112,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "polar-night.png",
+                        "mode": "cover"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a006a",
+                      "x": 0,
+                      "y": 108,
+                      "name": "进度",
+                      "width": 69,
+                      "height": 3,
+                      "fill": "#D0FA65",
+                      "cornerRadius": 1
+                    }
+                  ]
+                },
+                {
+                  "type": "rectangle",
+                  "id": "a0069",
+                  "x": 624,
+                  "y": 44,
+                  "name": "选中作品",
+                  "width": 204,
+                  "height": 117,
+                  "stroke": "#D0FA65",
+                  "strokeWidth": 2,
+                  "strokeAlignment": "inner",
+                  "fill": "#00000000",
+                  "cornerRadius": 9
+                },
+                {
+                  "type": "text",
+                  "id": "a006b",
+                  "x": 696,
+                  "y": 177,
+                  "name": "极夜回声",
+                  "fill": "#D0FA65",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "700",
+                  "content": "极夜回声"
+                },
+                {
+                  "type": "frame",
+                  "id": "a006c",
+                  "x": 834,
+                  "y": 52,
+                  "name": "零点赛道",
+                  "width": 198,
+                  "height": 111,
+                  "fill": "#1D2022",
+                  "cornerRadius": 6,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a006d",
+                      "x": -203,
+                      "y": -1,
+                      "name": "宽幅剧照",
+                      "width": 605,
+                      "height": 341,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a006e",
+                      "x": 0,
+                      "y": 0,
+                      "name": "非选中",
+                      "width": 198,
+                      "height": 111,
+                      "fill": "#04080D44",
+                      "cornerRadius": 5
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "a006f",
+                  "x": 903,
+                  "y": 177,
+                  "name": "零点赛道",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "零点赛道"
+                },
+                {
+                  "type": "frame",
+                  "id": "a006g",
+                  "x": 1041,
+                  "y": 52,
+                  "name": "松林尽头",
+                  "width": 198,
+                  "height": 111,
+                  "fill": "#1D2022",
+                  "cornerRadius": 6,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a006h",
+                      "x": -2,
+                      "y": -115,
+                      "name": "宽幅剧照",
+                      "width": 605,
+                      "height": 341,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills.png",
+                        "mode": "cover"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a006i",
+                      "x": 0,
+                      "y": 0,
+                      "name": "非选中",
+                      "width": 198,
+                      "height": 111,
+                      "fill": "#04080D44",
+                      "cornerRadius": 5
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "a006j",
+                  "x": 1110,
+                  "y": 177,
+                  "name": "松林尽头",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "松林尽头"
+                },
+                {
+                  "type": "frame",
+                  "id": "a006k",
+                  "x": 1248,
+                  "y": 52,
+                  "name": "天台以北",
+                  "width": 198,
+                  "height": 111,
+                  "fill": "#1D2022",
+                  "cornerRadius": 6,
+                  "layout": "none",
+                  "clip": true,
+                  "children": [
+                    {
+                      "type": "rectangle",
+                      "id": "a006l",
+                      "x": -2,
+                      "y": -1,
+                      "name": "宽幅剧照",
+                      "width": 605,
+                      "height": 341,
+                      "fill": {
+                        "type": "image",
+                        "enabled": true,
+                        "url": "stills-2.png",
+                        "mode": "cover"
+                      }
+                    },
+                    {
+                      "type": "rectangle",
+                      "id": "a006m",
+                      "x": 0,
+                      "y": 0,
+                      "name": "非选中",
+                      "width": 198,
+                      "height": 111,
+                      "fill": "#04080D44",
+                      "cornerRadius": 5
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "a006n",
+                  "x": 1317,
+                  "y": 177,
+                  "name": "天台以北",
+                  "fill": "#B8BFC3",
+                  "fontFamily": "Microsoft YaHei",
+                  "fontSize": 15,
+                  "fontWeight": "400",
+                  "content": "天台以北"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "fileToken": "380ad611-0855-49da-b8d3-e5eb586c5a99"
+}
